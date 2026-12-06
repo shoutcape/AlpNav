@@ -90,15 +90,19 @@ export function clamp(value: number, minimum: number, maximum: number) {
 export function getDominantLevel(levels: PanoramaLevel[], containers: Map<number, Container>) {
   let dominant: { level: PanoramaLevel; alpha: number } | null = null;
 
-  for (const level of levels) {
+  let remaining = 1;
+  for (let index = levels.length - 1; index >= 0 && remaining > 0; index--) {
+    const level = levels[index];
     const container = containers.get(level.remoteZoom);
 
     if (!container?.visible) {
       continue;
     }
 
-    if (!dominant || container.alpha >= dominant.alpha) {
-      dominant = { level, alpha: container.alpha };
+    const contribution = remaining * container.alpha;
+    remaining -= contribution;
+    if (contribution > (dominant?.alpha ?? 0)) {
+      dominant = { level, alpha: contribution };
     }
   }
 

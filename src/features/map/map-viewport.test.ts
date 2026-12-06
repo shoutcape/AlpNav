@@ -77,15 +77,15 @@ describe("getDominantLevel", () => {
     expect(getDominantLevel(levels, containers)).toBeNull();
   });
 
-  it("chooses the highest alpha visible level", () => {
+  it("reports the upper level once it dominates a crossfade", () => {
     const containers = makeContainers();
     hideContainers(containers);
     containers.get(1)!.visible = true;
     containers.get(1)!.alpha = 1;
     containers.get(2)!.visible = true;
-    containers.get(2)!.alpha = 0.5;
+    containers.get(2)!.alpha = 0.75;
 
-    expect(getDominantLevel(levels, containers)).toEqual({ level: levels[0], alpha: 1 });
+    expect(getDominantLevel(levels, containers)).toEqual({ level: levels[1], alpha: 0.75 });
   });
 
   it("chooses the higher zoom level when visible levels have equal alpha", () => {
