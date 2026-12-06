@@ -20,7 +20,7 @@ import { MapDebugPanel } from "./MapDebugPanel";
 import { GpsLocationButton } from "./GpsLocationButton";
 import { applyLevelBlend, clamp, computeMinScale, getDominantLevel } from "./map-viewport";
 import type { AnchorPoint, DebugAnchorPoint, DebugStats, GpsPosition, GpsStatus, SelectedMapItem } from "./map-shell-types";
-import { findNearestAnchor, resolveGpsAnchorMatch } from "./gps-utils";
+import { startGpsWatch } from "./gps-watch";
 import { applyLiftVisibility, applyPisteDifficultyVisibility, applyPisteVisibility, applyPoiLayerVisibility, createMapLayers, redrawStatusLayers } from "./map-layers";
 import type { MapLayerRefs } from "./map-layers";
 import { drawSelectedItemHighlights } from "./map-selection";
@@ -97,8 +97,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   const [gpsPos, setGpsPos] = useState<GpsPosition | null>(null);
   const gpsAnchorsRef = useRef<AnchorPoint[]>([]);
   const gpsDotRef = useRef<Graphics | null>(null);
-  const gpsWatchRef = useRef<number | null>(null);
-  const gpsMatchIdRef = useRef<string | null>(null);
+  const gpsWatchRef = useRef<ReturnType<typeof startGpsWatch> | null>(null);
 
   // Debug: anchor point testing
   const [debugAnchors, setDebugAnchors] = useState<DebugAnchorPoint[]>([]);
@@ -606,10 +605,6 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     redrawDebugRef.current?.();
   }, [debugMode]);
 
-  useEffect(() => {
-    gpsMatchIdRef.current = gpsMatch?.id ?? null;
-  }, [gpsMatch?.id]);
-
   // Load anchor points for debug testing
   useEffect(() => {
     if (!debugMode) {
@@ -668,21 +663,19 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   // Load anchors for GPS snapping
   useEffect(() => {
     let cancelled = false;
+    gpsAnchorsRef.current = [];
+    setGpsMatch(null);
+    setGpsPos(null);
 
     fetch(`/resorts/${activeArea.id}/overlays/anchor-points.json`)
       .then((r) => r.ok ? r.json() : [])
       .then((data) => {
         if (cancelled) return;
         gpsAnchorsRef.current = Array.isArray(data) ? data : [];
-        console.debug("[AlpNav GPS] anchors loaded", {
-          activeAreaId: activeArea.id,
-          anchorCount: gpsAnchorsRef.current.length,
-        });
       })
       .catch(() => {
         if (cancelled) return;
         gpsAnchorsRef.current = [];
-        console.debug("[AlpNav GPS] anchors failed to load", { activeAreaId: activeArea.id });
       });
 
     return () => {
@@ -692,35 +685,19 @@ export function MapShell({ initialAreaId }: MapShellProps) {
 
   // GPS watch position
   useEffect(() => {
-    if (!gpsActive) {
-      if (gpsWatchRef.current !== null) {
-        navigator.geolocation.clearWatch(gpsWatchRef.current);
-        gpsWatchRef.current = null;
-      }
-      setGpsStatus("idle");
-      setGpsMatch(null);
-      setGpsPos(null);
-      const dot = gpsDotRef.current;
-      if (dot) dot.clear();
-      return;
-    }
-
-    if (!("geolocation" in navigator)) {
+    if (!gpsActive) return;
+    if (!navigator.geolocation) {
       setGpsStatus("unavailable");
       return;
     }
 
-    setGpsStatus("requesting");
-
-    gpsWatchRef.current = navigator.geolocation.watchPosition(
-      (pos) => {
-        setGpsStatus("active");
-        const { latitude: lat, longitude: lng } = pos.coords;
-        const match = resolveGpsAnchorMatch({ lat, lng }, gpsAnchorsRef.current, gpsMatchIdRef.current);
-
+    const watch = startGpsWatch(navigator.geolocation, {
+      anchors: () => gpsAnchorsRef.current,
+      onStatus: setGpsStatus,
+      onRecenter: ({ panorama }) => viewportRef.current?.moveCenter(panorama.x, panorama.y),
+      onPosition: ({ lat, lng }, match) => {
         setGpsPos({ lat, lng, dist: match?.distance ?? null });
         setGpsMatch(match?.anchor ?? null);
-
         const dot = gpsDotRef.current;
         if (!dot) return;
         dot.clear();
@@ -742,21 +719,14 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           dot.stroke({ color: 0xffffff, width: 2.5 * s });
         }
       },
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) setGpsStatus("denied");
-        else if (err.code === err.POSITION_UNAVAILABLE) setGpsStatus("unavailable");
-        else setGpsStatus("error");
-      },
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 },
-    );
+    });
+    gpsWatchRef.current = watch;
 
     return () => {
-      if (gpsWatchRef.current !== null) {
-        navigator.geolocation.clearWatch(gpsWatchRef.current);
-        gpsWatchRef.current = null;
-      }
+      watch.stop();
+      gpsWatchRef.current = null;
     };
-  }, [gpsActive, activeArea.visualScale]);
+  }, [gpsActive, activeArea.id, activeArea.visualScale]);
 
   useEffect(() => {
     const pg = pisteHighlightRef.current;
@@ -838,97 +808,12 @@ export function MapShell({ initialAreaId }: MapShellProps) {
 
   const toggleDebug = () => setDebugMode((currentMode) => (currentMode === false ? "normal" : false));
 
-  const centerViewportOnGpsAnchor = (anchor: AnchorPoint, source: string) => {
-    const viewport = viewportRef.current;
-
-    if (!viewport) {
-      console.debug("[AlpNav GPS] recenter skipped: viewport unavailable", { source, anchorId: anchor.id });
-      return false;
-    }
-
-    console.debug("[AlpNav GPS] recentering viewport", {
-      source,
-      anchorId: anchor.id,
-      anchorName: anchor.name,
-      panorama: anchor.panorama,
-      viewportCenterBefore: {
-        x: viewport.center.x,
-        y: viewport.center.y,
-      },
-    });
-    viewport.moveCenter(anchor.panorama.x, anchor.panorama.y);
-    console.debug("[AlpNav GPS] viewport recentered", {
-      source,
-      viewportCenterAfter: {
-        x: viewport.center.x,
-        y: viewport.center.y,
-      },
-    });
-
-    return true;
-  };
-
   const requestCurrentGpsPosition = () => {
-    if (!("geolocation" in navigator)) {
-      console.debug("[AlpNav GPS] recenter unavailable: geolocation API missing");
+    if (!gpsActive) {
       setGpsActive(true);
-      setGpsStatus("unavailable");
       return;
     }
-
-    console.debug("[AlpNav GPS] recenter requested", {
-      activeAreaId: activeArea.id,
-      anchorCount: gpsAnchorsRef.current.length,
-      currentMatchId: gpsMatch?.id ?? null,
-    });
-    setGpsActive(true);
-    setGpsStatus("requesting");
-
-    if (gpsMatch && centerViewportOnGpsAnchor(gpsMatch, "button-current-match")) {
-      console.debug("[AlpNav GPS] recentered using current match before fresh sensor response");
-    }
-
-    setGpsMatch(null);
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGpsStatus("active");
-        const { latitude: lat, longitude: lng } = pos.coords;
-        const match = findNearestAnchor({ lat, lng }, gpsAnchorsRef.current);
-        console.debug("[AlpNav GPS] sensor position received", {
-          lat,
-          lng,
-          accuracy: pos.coords.accuracy,
-          activeAreaId: activeArea.id,
-          anchorCount: gpsAnchorsRef.current.length,
-          matchId: match?.anchor.id ?? null,
-          matchName: match?.anchor.name ?? null,
-          matchDistance: match?.distance ?? null,
-          viewportReady: !!viewportRef.current,
-        });
-
-        setGpsPos({ lat, lng, dist: match?.distance ?? null });
-        setGpsMatch(match?.anchor ?? null);
-
-        if (match && viewportRef.current) {
-          centerViewportOnGpsAnchor(match.anchor, "button-fresh-position");
-        } else if (!match) {
-          console.debug("[AlpNav GPS] recenter skipped: no anchor match");
-        } else {
-          console.debug("[AlpNav GPS] recenter skipped: viewport unavailable");
-        }
-      },
-      (err) => {
-        console.debug("[AlpNav GPS] recenter geolocation error", {
-          code: err.code,
-          message: err.message,
-        });
-        if (err.code === err.PERMISSION_DENIED) setGpsStatus("denied");
-        else if (err.code === err.POSITION_UNAVAILABLE) setGpsStatus("unavailable");
-        else setGpsStatus("error");
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-    );
+    gpsWatchRef.current?.recenter();
   };
 
   const handleRefreshStatus = async () => {
