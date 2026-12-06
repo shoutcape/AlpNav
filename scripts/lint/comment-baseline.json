@@ -6,7 +6,7 @@
   "src/features/map/Drawer.tsx": 13,
   "src/features/map/ImageCarousel.tsx": 7,
   "src/features/map/InfoSheet.tsx": 38,
-  "src/features/map/MapShell.tsx": 89,
+  "src/features/map/MapShell.tsx": 40,
   "src/features/map/hitTest.ts": 7,
   "src/features/map/overlays/drawGastronomyMarkerOverlay.ts": 6,
   "src/features/map/overlays/drawHighlightOverlay.ts": 13,
