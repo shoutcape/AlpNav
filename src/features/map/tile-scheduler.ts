@@ -122,8 +122,8 @@ export class TileScheduler {
           continue;
         }
 
-        const dx = (tile.left + tile.width / 2) - centerX;
-        const dy = (tile.top + tile.height / 2) - centerY;
+        const dx = tile.left + tile.width / 2 - centerX;
+        const dy = tile.top + tile.height / 2 - centerY;
         newEntries.push({ tile, zoom: level.remoteZoom, distance: dx * dx + dy * dy });
       }
     }

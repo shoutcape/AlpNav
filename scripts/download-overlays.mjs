@@ -48,9 +48,18 @@ const HEADERS = {
 async function main() {
   await mkdir(OUTPUT_ROOT, { recursive: true });
 
-  await downloadFile(`${BASE_URL}/image/${config.imagePath}/svg/R.svg`, path.join(OUTPUT_ROOT, "R.svg"));
-  await downloadFile(`${BASE_URL}/image/${config.imagePath}/svg/L.svg`, path.join(OUTPUT_ROOT, "L.svg"));
-  await downloadFile(`${BASE_URL}/${config.intermapsId}/data?lang=en`, path.join(OUTPUT_ROOT, "data.json"));
+  await downloadFile(
+    `${BASE_URL}/image/${config.imagePath}/svg/R.svg`,
+    path.join(OUTPUT_ROOT, "R.svg"),
+  );
+  await downloadFile(
+    `${BASE_URL}/image/${config.imagePath}/svg/L.svg`,
+    path.join(OUTPUT_ROOT, "L.svg"),
+  );
+  await downloadFile(
+    `${BASE_URL}/${config.intermapsId}/data?lang=en`,
+    path.join(OUTPUT_ROOT, "data.json"),
+  );
   await downloadTextOverlay(path.join(OUTPUT_ROOT, "text.svg"));
 
   process.stdout.write(`Overlay files are available in ${OUTPUT_ROOT}\n`);
@@ -106,7 +115,7 @@ async function downloadFile(url, dest) {
 
       console.warn(`WARNING: Missing file ${url}, continuing...`);
       return;
-     }
+    }
     throw new Error(`Failed to download ${url}: ${response.status} ${response.statusText}`);
   }
 

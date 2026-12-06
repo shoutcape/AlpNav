@@ -23,10 +23,13 @@ export function RefreshButton({ onRefresh }: Props) {
   }
 
   const label =
-    state === "loading" ? "Refreshing..." :
-    state === "done" ? "Updated" :
-    state === "error" ? "Failed" :
-    null;
+    state === "loading"
+      ? "Refreshing..."
+      : state === "done"
+        ? "Updated"
+        : state === "error"
+          ? "Failed"
+          : null;
 
   return (
     <button

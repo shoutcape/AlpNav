@@ -1,11 +1,27 @@
-import type { Piste, Lift, GastronomySpot, Webcam, InfrastructurePoi, SportFunPoi, Point } from "@/lib/domain/types";
+import type {
+  Piste,
+  Lift,
+  GastronomySpot,
+  Webcam,
+  InfrastructurePoi,
+  SportFunPoi,
+  Point,
+} from "@/lib/domain/types";
 
 const HIT_THRESHOLD = 20; // world units — tune after testing
 const ICON_HIT_RADIUS = 26; // world units — badge is r=24, gives ~2 units of extra margin
 const GASTRO_HIT_RADIUS = 20;
 
-function pointToSegmentDist(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
-  const dx = bx - ax, dy = by - ay;
+function pointToSegmentDist(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const dx = bx - ax,
+    dy = by - ay;
   const lenSq = dx * dx + dy * dy;
   if (lenSq === 0) return Math.hypot(px - ax, py - ay);
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
@@ -33,7 +49,7 @@ export function hitTestOverlays(
   infrastructure: InfrastructurePoi[] = [],
   sportFun: SportFunPoi[] = [],
   threshold = HIT_THRESHOLD,
-  visualScale: number = 1
+  visualScale: number = 1,
 ): Piste | Lift | GastronomySpot | Webcam | InfrastructurePoi | SportFunPoi | null {
   const scaledSportFun = 22 * visualScale;
   const scaledGastro = GASTRO_HIT_RADIUS * visualScale;
@@ -76,7 +92,10 @@ export function hitTestOverlays(
 
   for (const lift of lifts) {
     const d = minDistToSegments(px, py, lift.segments);
-    if (d < bestDist) { bestDist = d; best = lift; }
+    if (d < bestDist) {
+      bestDist = d;
+      best = lift;
+    }
   }
 
   for (const piste of pistes) {
@@ -84,7 +103,10 @@ export function hitTestOverlays(
       ? [...piste.segments, ...piste.skiRouteSegments]
       : piste.segments;
     const d = minDistToSegments(px, py, allSegs);
-    if (d < bestDist) { bestDist = d; best = piste; }
+    if (d < bestDist) {
+      bestDist = d;
+      best = piste;
+    }
   }
 
   return best;

@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/skills/**",
+    ".understand-anything/**",
+    "public/resorts/**",
+    "next-env.d.ts",
+    "TASK.md",
+    "skills-lock.json",
+    "pnpm-lock.yaml"
+  ]
+}

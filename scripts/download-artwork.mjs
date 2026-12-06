@@ -78,14 +78,13 @@ async function main() {
 
     for (let y = 0; y < rows; y += 1) {
       for (let x = 0; x < columns; x += 1) {
-        const tileUrl = TILE_TEMPLATE
-          .replace("{z}", String(remoteZoom))
+        const tileUrl = TILE_TEMPLATE.replace("{z}", String(remoteZoom))
           .replace("{x}", String(x))
           .replace("{y}", String(y));
         const tilePath = path.join(levelDir, `pano_${x}_${y}.jpg`);
         const webpPath = path.join(levelDir, `pano_${x}_${y}.webp`);
 
-        if (await fileExists(tilePath) || await fileExists(webpPath)) {
+        if ((await fileExists(tilePath)) || (await fileExists(webpPath))) {
           continue;
         }
 
@@ -98,11 +97,15 @@ async function main() {
 
         if (!response.ok) {
           if (response.status === 403) {
-            console.warn(`WARNING: Tile ${tileUrl} is not publicly accessible (403). Skipping tile download — manifest will still be written.`);
+            console.warn(
+              `WARNING: Tile ${tileUrl} is not publicly accessible (403). Skipping tile download — manifest will still be written.`,
+            );
             tilesInaccessible = true;
             break outer;
           }
-          throw new Error(`Failed to download ${tileUrl}: ${response.status} ${response.statusText}`);
+          throw new Error(
+            `Failed to download ${tileUrl}: ${response.status} ${response.statusText}`,
+          );
         }
 
         const bytes = Buffer.from(await response.arrayBuffer());
@@ -113,7 +116,9 @@ async function main() {
   }
 
   if (tilesInaccessible) {
-    console.warn(`WARNING: No panorama tiles were downloaded for ${resortId}. The map will render without a background image.`);
+    console.warn(
+      `WARNING: No panorama tiles were downloaded for ${resortId}. The map will render without a background image.`,
+    );
   }
 
   await writeFile(

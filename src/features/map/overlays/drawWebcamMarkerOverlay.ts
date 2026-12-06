@@ -16,7 +16,11 @@ export function drawWebcamBadge(g: Graphics, cam: Webcam, visualScale: number = 
   drawCameraIcon(g, x, y, visualScale);
 }
 
-export function drawWebcamMarkerOverlay(container: Container, webcams: Webcam[], visualScale: number = 1): void {
+export function drawWebcamMarkerOverlay(
+  container: Container,
+  webcams: Webcam[],
+  visualScale: number = 1,
+): void {
   const g = new Graphics();
   container.addChild(g);
   for (const cam of webcams) {
@@ -26,7 +30,10 @@ export function drawWebcamMarkerOverlay(container: Container, webcams: Webcam[],
 
 function drawCameraIcon(g: Graphics, cx: number, cy: number, s: number): void {
   // Camera body
-  g.roundRect(cx - 8 * s, cy - 4 * s, 16 * s, 10 * s, 2 * s).stroke({ color: WHITE, width: 1.5 * s });
+  g.roundRect(cx - 8 * s, cy - 4 * s, 16 * s, 10 * s, 2 * s).stroke({
+    color: WHITE,
+    width: 1.5 * s,
+  });
   // Lens circle
   g.circle(cx, cy + 1 * s, 3.5 * s).stroke({ color: WHITE, width: 1.5 * s });
   // Viewfinder bump on top-left

@@ -18,7 +18,11 @@ export function buildTileUrl(template: string, remoteZoom: number, x: number, y:
     .replaceAll("{y}", String(y));
 }
 
-export function createTileDescriptors(manifest: PanoramaManifest, level: PanoramaLevel, maxLevel: PanoramaLevel) {
+export function createTileDescriptors(
+  manifest: PanoramaManifest,
+  level: PanoramaLevel,
+  maxLevel: PanoramaLevel,
+) {
   const scale = maxLevel.width / level.width;
   const tiles: TileDescriptor[] = [];
 

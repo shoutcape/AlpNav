@@ -25,23 +25,16 @@ export async function GET(
   });
 
   if (!res.ok) {
-    return NextResponse.json(
-      { error: "Upstream fetch failed" },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: "Upstream fetch failed" }, { status: 502 });
   }
 
   const data = await res.json();
 
-  const lifts: StatusEntry[] = (
-    (data.lifts ?? []) as Array<Record<string, unknown>>
-  )
+  const lifts: StatusEntry[] = ((data.lifts ?? []) as Array<Record<string, unknown>>)
     .filter((l) => l.id && (l.status === "open" || l.status === "closed"))
     .map((l) => ({ id: l.id as string, status: l.status as "open" | "closed" }));
 
-  const slopes: StatusEntry[] = (
-    (data.slopes ?? []) as Array<Record<string, unknown>>
-  )
+  const slopes: StatusEntry[] = ((data.slopes ?? []) as Array<Record<string, unknown>>)
     .filter((s) => s.id && (s.status === "open" || s.status === "closed"))
     .map((s) => ({ id: s.id as string, status: s.status as "open" | "closed" }));
 

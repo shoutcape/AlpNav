@@ -29,7 +29,11 @@ export function drawSportFunBadge(g: Graphics, poi: SportFunPoi, visualScale: nu
   drawIcon(g, x, y, poi.sportCategory, visualScale);
 }
 
-export function drawSportFunOverlay(container: Container, pois: SportFunPoi[], visualScale: number = 1): void {
+export function drawSportFunOverlay(
+  container: Container,
+  pois: SportFunPoi[],
+  visualScale: number = 1,
+): void {
   const g = new Graphics();
   container.addChild(g);
   for (const poi of pois) {
@@ -51,21 +55,36 @@ function drawIcon(g: Graphics, cx: number, cy: number, cat: SportFunCategory, s:
         .stroke({ color: W, width: 2.5 * s, cap: "round", join: "round" });
       break;
     case "skidepot":
-      g.moveTo(cx - 5 * s, cy - 7 * s).lineTo(cx + 5 * s, cy + 7 * s)
+      g.moveTo(cx - 5 * s, cy - 7 * s)
+        .lineTo(cx + 5 * s, cy + 7 * s)
         .stroke({ color: W, width: 2 * s, cap: "round" });
-      g.moveTo(cx + 5 * s, cy - 7 * s).lineTo(cx - 5 * s, cy + 7 * s)
+      g.moveTo(cx + 5 * s, cy - 7 * s)
+        .lineTo(cx - 5 * s, cy + 7 * s)
         .stroke({ color: W, width: 2 * s, cap: "round" });
-      for (const [dx, dy] of [[-5, -7], [5, -7], [-5, 7], [5, 7]])
+      for (const [dx, dy] of [
+        [-5, -7],
+        [5, -7],
+        [-5, 7],
+        [5, 7],
+      ])
         g.circle(cx + dx * s, cy + dy * s, 2 * s).fill({ color: W });
       break;
     case "photopoint":
-      g.roundRect(cx - 7 * s, cy - 3 * s, 14 * s, 9 * s, 2 * s).stroke({ color: W, width: 1.5 * s });
+      g.roundRect(cx - 7 * s, cy - 3 * s, 14 * s, 9 * s, 2 * s).stroke({
+        color: W,
+        width: 1.5 * s,
+      });
       g.circle(cx, cy + 1 * s, 3 * s).stroke({ color: W, width: 1.5 * s });
       g.roundRect(cx - 5 * s, cy - 6 * s, 4 * s, 3 * s, 1 * s).fill({ color: W });
       break;
     case "viewpoint":
-      g.poly([cx - 6 * s, cy + 7 * s, cx - 1 * s, cy - 5 * s, cx + 4 * s, cy + 7 * s]).fill({ color: W, alpha: 0.5 });
-      g.poly([cx - 3 * s, cy + 7 * s, cx + 3 * s, cy - 8 * s, cx + 9 * s, cy + 7 * s]).fill({ color: W });
+      g.poly([cx - 6 * s, cy + 7 * s, cx - 1 * s, cy - 5 * s, cx + 4 * s, cy + 7 * s]).fill({
+        color: W,
+        alpha: 0.5,
+      });
+      g.poly([cx - 3 * s, cy + 7 * s, cx + 3 * s, cy - 8 * s, cx + 9 * s, cy + 7 * s]).fill({
+        color: W,
+      });
       break;
   }
 }

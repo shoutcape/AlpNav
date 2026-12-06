@@ -102,10 +102,46 @@ describe("createTileDescriptors", () => {
 
 describe("computeVisibleTiles", () => {
   const tiles: TileDescriptor[] = [
-    { key: "0-0", src: "", left: 0, top: 0, width: 100, height: 100, srcWidth: 100, srcHeight: 100 },
-    { key: "1-0", src: "", left: 100, top: 0, width: 100, height: 100, srcWidth: 100, srcHeight: 100 },
-    { key: "2-0", src: "", left: 200, top: 0, width: 100, height: 100, srcWidth: 100, srcHeight: 100 },
-    { key: "0-1", src: "", left: 0, top: 100, width: 100, height: 100, srcWidth: 100, srcHeight: 100 },
+    {
+      key: "0-0",
+      src: "",
+      left: 0,
+      top: 0,
+      width: 100,
+      height: 100,
+      srcWidth: 100,
+      srcHeight: 100,
+    },
+    {
+      key: "1-0",
+      src: "",
+      left: 100,
+      top: 0,
+      width: 100,
+      height: 100,
+      srcWidth: 100,
+      srcHeight: 100,
+    },
+    {
+      key: "2-0",
+      src: "",
+      left: 200,
+      top: 0,
+      width: 100,
+      height: 100,
+      srcWidth: 100,
+      srcHeight: 100,
+    },
+    {
+      key: "0-1",
+      src: "",
+      left: 0,
+      top: 100,
+      width: 100,
+      height: 100,
+      srcWidth: 100,
+      srcHeight: 100,
+    },
   ];
 
   it("returns tiles overlapping the viewport", () => {

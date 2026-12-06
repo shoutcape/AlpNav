@@ -1,6 +1,6 @@
-import sharp from 'sharp';
-import { readdir, unlink } from 'fs/promises';
-import { join } from 'path';
+import sharp from "sharp";
+import { readdir, unlink } from "fs/promises";
+import { join } from "path";
 
 const targetDir = process.argv[2];
 if (!targetDir) {
@@ -11,13 +11,13 @@ if (!targetDir) {
 async function findJpegs(dir) {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true });
   return entries
-    .filter(e => e.isFile() && (e.name.endsWith('.jpg') || e.name.endsWith('.jpeg')))
-    .map(e => join(e.parentPath ?? e.path, e.name));
+    .filter((e) => e.isFile() && (e.name.endsWith(".jpg") || e.name.endsWith(".jpeg")))
+    .map((e) => join(e.parentPath ?? e.path, e.name));
 }
 
 const files = await findJpegs(targetDir);
 for (const file of files) {
-  const webpPath = file.replace(/\.jpe?g$/, '.webp');
+  const webpPath = file.replace(/\.jpe?g$/, ".webp");
   await sharp(file).webp({ quality: 85 }).toFile(webpPath);
   await unlink(file);
   console.log(`✓ ${file} → ${webpPath}`);

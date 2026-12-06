@@ -6,8 +6,8 @@ export type Piste = {
   id: string;
   name: string;
   difficulty: PisteDifficulty;
-  segments: Point[][];             // solid slope segments
-  skiRouteSegments?: Point[][];    // dashed ski route segments
+  segments: Point[][]; // solid slope segments
+  skiRouteSegments?: Point[][]; // dashed ski route segments
   number?: string;
   icons?: Point[];
   lengthM?: number;
@@ -77,7 +77,7 @@ export type SportFunCategory = "skimovie" | "speedcheck" | "skidepot" | "photopo
 export type SportFunPoi = {
   id: string;
   name: string;
-  sportCategory: SportFunCategory;  // named "sportCategory" not "category" — avoids InfrastructurePoi discriminant collision
+  sportCategory: SportFunCategory; // named "sportCategory" not "category" — avoids InfrastructurePoi discriminant collision
   position: Point;
   description?: string;
   status?: "open" | "closed";

@@ -24,7 +24,7 @@ export const RESORTS: ResortDefinition[] = [
     visualScale: 1.0,
     labelTierScales: [0, 0.1, 0.2, 0.7],
     loadOverlayData: loadArenaOverlayData,
-    bbox: { south: 47.10, west: 11.87, north: 47.35, east: 12.25 },
+    bbox: { south: 47.1, west: 11.87, north: 47.35, east: 12.25 },
   },
   {
     id: "mayrhofner-bergbahnen",
@@ -39,7 +39,7 @@ export const RESORTS: ResortDefinition[] = [
     visualScale: 2.0,
     labelTierScales: [0, 0.1, 0.0, 0.0],
     loadOverlayData: loadMayrhofenOverlayData,
-    bbox: { south: 47.12, west: 11.82, north: 47.20, east: 11.90 },
+    bbox: { south: 47.12, west: 11.82, north: 47.2, east: 11.9 },
   },
   {
     id: "hintertuxer-gletscher",
@@ -54,7 +54,7 @@ export const RESORTS: ResortDefinition[] = [
     visualScale: 2.0,
     labelTierScales: [0, 0.1, 0.0, 0.0],
     loadOverlayData: loadHintertuxerGletscherOverlayData,
-    bbox: { south: 47.02, west: 11.62, north: 47.10, east: 11.72 },
+    bbox: { south: 47.02, west: 11.62, north: 47.1, east: 11.72 },
   },
   {
     id: "hochzillertal-hochfugen-spieljoch",
@@ -69,7 +69,7 @@ export const RESORTS: ResortDefinition[] = [
     visualScale: 2.0,
     labelTierScales: [0, 0.1, 0.4, 0.0],
     loadOverlayData: loadHochzillertalOverlayData,
-    bbox: { south: 47.15, west: 11.80, north: 47.30, east: 11.95 },
+    bbox: { south: 47.15, west: 11.8, north: 47.3, east: 11.95 },
   },
 ];
 

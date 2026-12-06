@@ -1,4 +1,21 @@
-import type { GastronomySpot, GastronomyType, InfrastructureCategory, InfrastructurePoi, Lift, LiftType, MapLabel, Piste, PisteDifficulty, PisteVariant, Point, ResortOverlayData, SportFunCategory, SportFunPoi, Webcam, WebcamProvider } from "@/lib/domain/types";
+import type {
+  GastronomySpot,
+  GastronomyType,
+  InfrastructureCategory,
+  InfrastructurePoi,
+  Lift,
+  LiftType,
+  MapLabel,
+  Piste,
+  PisteDifficulty,
+  PisteVariant,
+  Point,
+  ResortOverlayData,
+  SportFunCategory,
+  SportFunPoi,
+  Webcam,
+  WebcamProvider,
+} from "@/lib/domain/types";
 
 // The scale factor is dynamically calculated based on the panorama manifest and SVG width.
 
@@ -61,8 +78,25 @@ type RawPoi = {
   searchdesc?: string;
 };
 
-type PisteMeta = { name: string; difficulty: PisteDifficulty; number?: string; lengthM?: number; status?: "open" | "closed" };
-type LiftMeta = { name: string; liftType: LiftType; altitudeValley?: number; altitudeMountain?: number; status?: "open" | "closed"; capacity?: number; subtitle?: string; imageUrls?: string[]; description?: string; openingHours?: string };
+type PisteMeta = {
+  name: string;
+  difficulty: PisteDifficulty;
+  number?: string;
+  lengthM?: number;
+  status?: "open" | "closed";
+};
+type LiftMeta = {
+  name: string;
+  liftType: LiftType;
+  altitudeValley?: number;
+  altitudeMountain?: number;
+  status?: "open" | "closed";
+  capacity?: number;
+  subtitle?: string;
+  imageUrls?: string[];
+  description?: string;
+  openingHours?: string;
+};
 
 function buildPisteMetaMap(data: Record<string, unknown>): Map<string, PisteMeta> {
   const map = new Map<string, PisteMeta>();
@@ -76,11 +110,12 @@ function buildPisteMetaMap(data: Record<string, unknown>): Map<string, PisteMeta
     const difficulty = normalizeDifficulty(rawDiff, subtitle);
     const name = (popup.title as string | undefined) ?? id;
     const additionalInfo = (popup["additional-info"] ?? {}) as Record<string, unknown>;
-    const rawNumber = typeof popup.number === "string"
-      ? popup.number
-      : typeof popup.number === "number"
-      ? String(popup.number)
-      : undefined;
+    const rawNumber =
+      typeof popup.number === "string"
+        ? popup.number
+        : typeof popup.number === "number"
+          ? String(popup.number)
+          : undefined;
 
     const suspiciousLongNumber = typeof rawNumber === "string" && /^\d{5,}$/.test(rawNumber);
     let number = rawNumber;
@@ -101,12 +136,12 @@ function buildPisteMetaMap(data: Record<string, unknown>): Map<string, PisteMeta
 
 function translateInfrastructureTitle(raw: string): string {
   let s = raw;
-  s = s.replace(/^Parkhaus\b/i,          "Car Park");
-  s = s.replace(/^Parkplatz\b/i,         "Parking");
+  s = s.replace(/^Parkhaus\b/i, "Car Park");
+  s = s.replace(/^Parkplatz\b/i, "Parking");
   s = s.replace(/^Skibushaltestelle\b/i, "Ski Bus Stop");
-  s = s.replace(/^Pistenrettung\b/i,     "Slope Rescue");
-  s = s.replace(/^Tourismusverband\b/i,  "Tourist Information Office");
-  s = s.replace(/\bGratis-Skibus\b/gi,   "Free Ski Bus");
+  s = s.replace(/^Pistenrettung\b/i, "Slope Rescue");
+  s = s.replace(/^Tourismusverband\b/i, "Tourist Information Office");
+  s = s.replace(/\bGratis-Skibus\b/gi, "Free Ski Bus");
   return s;
 }
 
@@ -141,10 +176,22 @@ function translateLiftDescription(raw: string): string {
   s = s.replace(/\b8er Einseilumlaufbahn\b/gi, "8-seat gondola");
   s = s.replace(/\b8er EUB mit Sitzheizung\b/gi, "8-seat gondola with heated seats");
   s = s.replace(/\b8er EUB\b/gi, "8-seat gondola");
-  s = s.replace(/\bKuppelbare (\d+)er-?Sesselbahn mit Wetterschutzhaube\b/gi, "Detachable $1-seat chairlift with weather protection");
-  s = s.replace(/\bKuppelbare (\d+)er SB mit Wetterschutzhaube\b/gi, "Detachable $1-seat chairlift with weather protection");
-  s = s.replace(/\b(\d+)er Sessellift mit Wetterschutzhaube\b/gi, "$1-seat chairlift with weather protection");
-  s = s.replace(/\b(\d+)er Sesselbahn mit Wetterschutzhaube\b/gi, "$1-seat chairlift with weather protection");
+  s = s.replace(
+    /\bKuppelbare (\d+)er-?Sesselbahn mit Wetterschutzhaube\b/gi,
+    "Detachable $1-seat chairlift with weather protection",
+  );
+  s = s.replace(
+    /\bKuppelbare (\d+)er SB mit Wetterschutzhaube\b/gi,
+    "Detachable $1-seat chairlift with weather protection",
+  );
+  s = s.replace(
+    /\b(\d+)er Sessellift mit Wetterschutzhaube\b/gi,
+    "$1-seat chairlift with weather protection",
+  );
+  s = s.replace(
+    /\b(\d+)er Sesselbahn mit Wetterschutzhaube\b/gi,
+    "$1-seat chairlift with weather protection",
+  );
   s = s.replace(/\b(\d+)er KSB Sesselbahn\b/gi, "$1-seat chairlift");
   s = s.replace(/\b(\d+) KSB Sesselbahn\b/gi, "$1-seat chairlift");
   s = s.replace(/\b(\d+)er Sesselbahn\b/gi, "$1-seat chairlift");
@@ -179,20 +226,39 @@ function buildLiftMetaMap(data: Record<string, unknown>): Map<string, LiftMeta> 
     const subtitle = typeof lift.subtitle === "string" ? lift.subtitle : undefined;
     const liftType = normalizeLiftType(lift.type as number, subtitle);
     const additionalInfo = (popup["additional-info"] ?? {}) as Record<string, unknown>;
-    const altitudeValley = typeof additionalInfo["altitude-valley"] === "number" ? additionalInfo["altitude-valley"] : undefined;
-    const altitudeMountain = typeof additionalInfo["altitude-mountain"] === "number" ? additionalInfo["altitude-mountain"] : undefined;
+    const altitudeValley =
+      typeof additionalInfo["altitude-valley"] === "number"
+        ? additionalInfo["altitude-valley"]
+        : undefined;
+    const altitudeMountain =
+      typeof additionalInfo["altitude-mountain"] === "number"
+        ? additionalInfo["altitude-mountain"]
+        : undefined;
     const rawStatus = lift.status as string | undefined;
     const status = rawStatus === "open" || rawStatus === "closed" ? rawStatus : undefined;
-    const capacity = typeof additionalInfo["capacity"] === "number" ? additionalInfo["capacity"] : undefined;
+    const capacity =
+      typeof additionalInfo["capacity"] === "number" ? additionalInfo["capacity"] : undefined;
     const info = (popup.info ?? {}) as Record<string, unknown>;
-    const imgs: string[] = Array.isArray(info.imgs) ? info.imgs as string[] : [];
+    const imgs: string[] = Array.isArray(info.imgs) ? (info.imgs as string[]) : [];
     const single = typeof info.img === "string" ? info.img : undefined;
     const imageUrls = imgs.length > 0 ? imgs : single ? [single] : undefined;
-    const description = typeof lift.searchdesc === "string" ? translateLiftDescription(lift.searchdesc) : undefined;
+    const description =
+      typeof lift.searchdesc === "string" ? translateLiftDescription(lift.searchdesc) : undefined;
     const rawFrom = info["opening-hours-from"];
     const rawTo = info["opening-hours-to"];
     const openingHours = rawFrom && rawTo ? `${rawFrom} – ${rawTo}` : undefined;
-    map.set(id, { name, liftType, altitudeValley, altitudeMountain, status, capacity, subtitle, imageUrls, description, openingHours });
+    map.set(id, {
+      name,
+      liftType,
+      altitudeValley,
+      altitudeMountain,
+      status,
+      capacity,
+      subtitle,
+      imageUrls,
+      description,
+      openingHours,
+    });
   }
 
   return map;
@@ -203,11 +269,11 @@ function parseGastronomy(data: Record<string, unknown>, scale: number): Gastrono
   const items202 = (pois["202"] ?? []) as RawPoi[];
   const items3001 = (pois["3001"] ?? []) as RawPoi[];
   const items3002 = (pois["3002"] ?? []) as RawPoi[];
-  
+
   const allItems = [
-    ...items202.map(item => ({ item, defaultType: "restaurant" as GastronomyType })),
-    ...items3001.map(item => ({ item, defaultType: "restaurant" as GastronomyType })),
-    ...items3002.map(item => ({ item, defaultType: "bar" as GastronomyType })),
+    ...items202.map((item) => ({ item, defaultType: "restaurant" as GastronomyType })),
+    ...items3001.map((item) => ({ item, defaultType: "restaurant" as GastronomyType })),
+    ...items3002.map((item) => ({ item, defaultType: "bar" as GastronomyType })),
   ];
 
   return allItems
@@ -220,7 +286,9 @@ function parseGastronomy(data: Record<string, unknown>, scale: number): Gastrono
       else if (types.includes(142)) type = "cafe";
 
       const info = item.popup.info ?? {};
-      const imgs: string[] = Array.isArray((info as Record<string, unknown>).imgs) ? (info as Record<string, unknown>).imgs as string[] : [];
+      const imgs: string[] = Array.isArray((info as Record<string, unknown>).imgs)
+        ? ((info as Record<string, unknown>).imgs as string[])
+        : [];
       const single = typeof info.img === "string" ? info.img : undefined;
       const imageUrls = imgs.length > 0 ? imgs : single ? [single] : undefined;
       const from = info["opening-hours-from"];
@@ -244,9 +312,13 @@ function parseGastronomy(data: Record<string, unknown>, scale: number): Gastrono
 }
 
 const INFRA_CATEGORY_IDS: Record<string, InfrastructureCategory> = {
-  "222": "parking", "3201": "parking",
-  "244": "bus", "3206": "bus",
-  "258": "info", "3202": "info", "3203": "info",
+  "222": "parking",
+  "3201": "parking",
+  "244": "bus",
+  "3206": "bus",
+  "258": "info",
+  "3202": "info",
+  "3203": "info",
   "216": "rescue",
 };
 
@@ -259,7 +331,7 @@ function parseInfrastructure(data: Record<string, unknown>, scale: number): Infr
       if (!item.position) continue;
       const info = item.popup.info ?? {};
       const imgs: string[] = Array.isArray((info as Record<string, unknown>).imgs)
-        ? (info as Record<string, unknown>).imgs as string[]
+        ? ((info as Record<string, unknown>).imgs as string[])
         : [];
       const single = typeof info.img === "string" ? info.img : undefined;
       const imageUrls = imgs.length > 0 ? imgs : single ? [single] : undefined;
@@ -276,7 +348,9 @@ function parseInfrastructure(data: Record<string, unknown>, scale: number): Infr
           x: item.position.x * scale,
           y: item.position.y * scale,
         },
-        description: item.searchdesc ? translateInfrastructureDescription(item.searchdesc) : undefined,
+        description: item.searchdesc
+          ? translateInfrastructureDescription(item.searchdesc)
+          : undefined,
         status,
         openingHours,
         imageUrls,
@@ -287,11 +361,14 @@ function parseInfrastructure(data: Record<string, unknown>, scale: number): Infr
 }
 
 const SPORT_FUN_CATEGORY_IDS: Record<string, SportFunCategory> = {
-  "247": "skimovie", "3416": "skimovie",
+  "247": "skimovie",
+  "3416": "skimovie",
   "256": "speedcheck",
-  "242": "skidepot", "3219": "skidepot",
+  "242": "skidepot",
+  "3219": "skidepot",
   "226": "photopoint",
-  "261": "viewpoint", "3216": "viewpoint",
+  "261": "viewpoint",
+  "3216": "viewpoint",
 };
 
 function parseSportFun(data: Record<string, unknown>, scale: number): SportFunPoi[] {
@@ -322,17 +399,31 @@ function parseSportFun(data: Record<string, unknown>, scale: number): SportFunPo
 
 function parseWebcams(data: Record<string, unknown>, scale: number): Webcam[] {
   const pois = (data.pois ?? {}) as Record<string, unknown>;
-  const feratel = [...(pois["2816"] ?? []) as RawPoi[], ...(pois["2810"] ?? []) as RawPoi[], ...(pois["2809"] ?? []) as RawPoi[]].map(item => ({ ...item, _provider: "feratel" }));
-  const panomax = ((pois["2807"] ?? []) as RawPoi[]).map(item => ({ ...item, _provider: "panomax" }));
+  const feratel = [
+    ...((pois["2816"] ?? []) as RawPoi[]),
+    ...((pois["2810"] ?? []) as RawPoi[]),
+    ...((pois["2809"] ?? []) as RawPoi[]),
+  ].map((item) => ({ ...item, _provider: "feratel" }));
+  const panomax = ((pois["2807"] ?? []) as RawPoi[]).map((item) => ({
+    ...item,
+    _provider: "panomax",
+  }));
 
   return [...feratel, ...panomax]
-    .filter(item => item.position)
-    .map(item => {
+    .filter((item) => item.position)
+    .map((item) => {
       const types: number[] = item.types ?? [];
-      const provider: WebcamProvider = (item as Record<string, unknown>)._provider as WebcamProvider ?? (types.includes(558) ? "panomax" : "feratel");
+      const provider: WebcamProvider =
+        ((item as Record<string, unknown>)._provider as WebcamProvider) ??
+        (types.includes(558) ? "panomax" : "feratel");
       const popup = item.popup as Record<string, unknown>;
       const popupInfo = popup.info as Record<string, unknown> | undefined;
-      const thumbnailUrl = typeof popupInfo?.img === "string" ? popupInfo.img : (typeof popup.thumbnail === "string" ? popup.thumbnail : undefined);
+      const thumbnailUrl =
+        typeof popupInfo?.img === "string"
+          ? popupInfo.img
+          : typeof popup.thumbnail === "string"
+            ? popup.thumbnail
+            : undefined;
       const streamUrl = typeof popup.desc === "string" ? popup.desc : "";
 
       return {
@@ -346,7 +437,10 @@ function parseWebcams(data: Record<string, unknown>, scale: number): Webcam[] {
     });
 }
 
-function normalizeDifficulty(rawDiff: string | undefined, subtitle: string | undefined): PisteDifficulty {
+function normalizeDifficulty(
+  rawDiff: string | undefined,
+  subtitle: string | undefined,
+): PisteDifficulty {
   if (rawDiff) {
     switch (rawDiff.toLowerCase()) {
       case "easy":
@@ -370,22 +464,57 @@ function normalizeDifficulty(rawDiff: string | undefined, subtitle: string | und
 
 function normalizeLiftType(type: number, subtitle?: string): LiftType {
   switch (type) {
-    case 2: case 3: case 7: case 8: case 17: case 23:
-    case 2608: case 2623: case 2624: case 2634:
+    case 2:
+    case 3:
+    case 7:
+    case 8:
+    case 17:
+    case 23:
+    case 2608:
+    case 2623:
+    case 2624:
+    case 2634:
       return "gondola";
-    case 1: case 13: case 24: case 25: case 29: case 30: case 33:
-    case 2604: case 2605: case 2606:
+    case 1:
+    case 13:
+    case 24:
+    case 25:
+    case 29:
+    case 30:
+    case 33:
+    case 2604:
+    case 2605:
+    case 2606:
       return "chairlift";
-    case 9: case 21: case 31:
-    case 2607: case 2610: case 2613:
+    case 9:
+    case 21:
+    case 31:
+    case 2607:
+    case 2610:
+    case 2613:
       return "drag";
   }
 
   if (subtitle) {
     const s = subtitle.toLowerCase();
-    if (s.includes("gondola") || s.includes("cable car") || s.includes("tramway") || s.includes("umlaufbahn") || s.includes("kombibahn")) return "gondola";
+    if (
+      s.includes("gondola") ||
+      s.includes("cable car") ||
+      s.includes("tramway") ||
+      s.includes("umlaufbahn") ||
+      s.includes("kombibahn")
+    )
+      return "gondola";
     if (s.includes("chair")) return "chairlift";
-    if (s.includes("t-bar") || s.includes("drag") || s.includes("tow") || s.includes("carpet") || s.includes("teller") || s.includes("kuli")) return "drag";
+    if (
+      s.includes("t-bar") ||
+      s.includes("drag") ||
+      s.includes("tow") ||
+      s.includes("carpet") ||
+      s.includes("teller") ||
+      s.includes("kuli")
+    )
+      return "drag";
   }
 
   return "other";
@@ -533,7 +662,7 @@ function parseLifts(doc: Document, meta: Map<string, LiftMeta>, scale: number): 
       if (x1 && y1 && x2 && y2) {
         segments.push([
           { x: parseFloat(x1) * scale, y: parseFloat(y1) * scale },
-          { x: parseFloat(x2) * scale, y: parseFloat(y2) * scale }
+          { x: parseFloat(x2) * scale, y: parseFloat(y2) * scale },
         ]);
       }
     }
@@ -541,7 +670,8 @@ function parseLifts(doc: Document, meta: Map<string, LiftMeta>, scale: number): 
     if (segments.length === 0) continue;
 
     const iconGroup = group.querySelector(`g[id="${featureId}_icon"]`);
-    const iconCircle = iconGroup?.querySelector('circle.icon') ?? iconGroup?.querySelector('circle[class="icon"]');
+    const iconCircle =
+      iconGroup?.querySelector("circle.icon") ?? iconGroup?.querySelector('circle[class="icon"]');
     let icon: Point | undefined;
 
     if (iconCircle) {
@@ -628,7 +758,10 @@ function parseLabels(doc: Document, scale: number): MapLabel[] {
     for (let i = 0; i + 1 < coords.length; i += 2) {
       const px = parseFloat(coords[i]);
       const py = parseFloat(coords[i + 1]);
-      if (!isNaN(px) && !isNaN(py)) { xs.push(px); ys.push(py); }
+      if (!isNaN(px) && !isNaN(py)) {
+        xs.push(px);
+        ys.push(py);
+      }
     }
 
     if (xs.length === 0) continue;
@@ -658,7 +791,8 @@ function parseLabels(doc: Document, scale: number): MapLabel[] {
     const fillAttr = el.getAttribute("fill");
 
     let svgFontSize = 7;
-    const fsMatch = /font-size:\s*([\d.]+)px/.exec(styleAttr) ?? /font-size:\s*([\d.]+)/.exec(styleAttr);
+    const fsMatch =
+      /font-size:\s*([\d.]+)px/.exec(styleAttr) ?? /font-size:\s*([\d.]+)/.exec(styleAttr);
     if (fsMatch) svgFontSize = parseFloat(fsMatch[1]);
     else if (el.getAttribute("font-size")) svgFontSize = parseFloat(el.getAttribute("font-size")!);
     const fontSize = svgFontSize * scale;
@@ -678,7 +812,8 @@ function parseLabels(doc: Document, scale: number): MapLabel[] {
       (bg) => x >= bg.x && x <= bg.x + bg.w && y >= bg.y && y <= bg.y + bg.h,
     );
 
-    const tier: 1 | 2 | 3 | 4 = svgFontSize === 7 ? 1 : svgFontSize >= 8 ? 2 : svgFontSize >= 6 ? 3 : 4;
+    const tier: 1 | 2 | 3 | 4 =
+      svgFontSize === 7 ? 1 : svgFontSize >= 8 ? 2 : svgFontSize >= 6 ? 3 : 4;
 
     labels.push({
       text,
@@ -689,7 +824,13 @@ function parseLabels(doc: Document, scale: number): MapLabel[] {
       fontWeight,
       tier,
       ...(matchingBg
-        ? { bgColor: matchingBg.color, bgX: matchingBg.x, bgY: matchingBg.y, bgW: matchingBg.w, bgH: matchingBg.h }
+        ? {
+            bgColor: matchingBg.color,
+            bgX: matchingBg.x,
+            bgY: matchingBg.y,
+            bgW: matchingBg.w,
+            bgH: matchingBg.h,
+          }
         : {}),
     });
   }
@@ -713,8 +854,10 @@ function parsePolylinePoints(points: string, scale: number): Point[] {
 function parseSvgPathD(d: string, scale: number): Point[][] {
   const segments: Point[][] = [];
   let current: Point[] = [];
-  let cx = 0; let cy = 0;
-  let prevCp2x = 0; let prevCp2y = 0;
+  let cx = 0;
+  let cy = 0;
+  let prevCp2x = 0;
+  let prevCp2y = 0;
   let lastCmd = "";
 
   const tokenRe = /([MmCcSsLlHhVvAaTtZz])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
@@ -736,7 +879,8 @@ function parseSvgPathD(d: string, scale: number): Point[][] {
   const startSegment = (px: number, py: number) => {
     if (current.length > 0) segments.push(current);
     current = [];
-    cx = px; cy = py;
+    cx = px;
+    cy = py;
     pushPoint(cx, cy);
   };
 
@@ -752,113 +896,214 @@ function parseSvgPathD(d: string, scale: number): Point[][] {
 
         switch (cmd) {
           case "M": {
-            const mx = nextNum(); const my = nextNum();
-            startSegment(mx, my); lastCmd = "M";
+            const mx = nextNum();
+            const my = nextNum();
+            startSegment(mx, my);
+            lastCmd = "M";
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx = nextNum(); cy = nextNum(); pushPoint(cx, cy);
+              cx = nextNum();
+              cy = nextNum();
+              pushPoint(cx, cy);
             }
-            repeating = false; break;
+            repeating = false;
+            break;
           }
           case "m": {
-            const dx = nextNum(); const dy = nextNum();
-            startSegment(cx + dx, cy + dy); lastCmd = "m";
+            const dx = nextNum();
+            const dy = nextNum();
+            startSegment(cx + dx, cy + dy);
+            lastCmd = "m";
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx += nextNum(); cy += nextNum(); pushPoint(cx, cy);
+              cx += nextNum();
+              cy += nextNum();
+              pushPoint(cx, cy);
             }
-            repeating = false; break;
+            repeating = false;
+            break;
           }
           case "c": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              const dx1 = nextNum(); const dy1 = nextNum();
-              const dx2 = nextNum(); const dy2 = nextNum();
-              const dx = nextNum(); const dy = nextNum();
-              prevCp2x = cx + dx2; prevCp2y = cy + dy2;
-              sampleCubic(cx, cy, cx + dx1, cy + dy1, prevCp2x, prevCp2y, cx + dx, cy + dy, current, scale);
-              cx += dx; cy += dy;
+              const dx1 = nextNum();
+              const dy1 = nextNum();
+              const dx2 = nextNum();
+              const dy2 = nextNum();
+              const dx = nextNum();
+              const dy = nextNum();
+              prevCp2x = cx + dx2;
+              prevCp2y = cy + dy2;
+              sampleCubic(
+                cx,
+                cy,
+                cx + dx1,
+                cy + dy1,
+                prevCp2x,
+                prevCp2y,
+                cx + dx,
+                cy + dy,
+                current,
+                scale,
+              );
+              cx += dx;
+              cy += dy;
             }
-            lastCmd = "c"; repeating = false; break;
+            lastCmd = "c";
+            repeating = false;
+            break;
           }
           case "C": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              const x1 = nextNum(); const y1 = nextNum();
-              const x2 = nextNum(); const y2 = nextNum();
-              const x = nextNum(); const y = nextNum();
-              prevCp2x = x2; prevCp2y = y2;
+              const x1 = nextNum();
+              const y1 = nextNum();
+              const x2 = nextNum();
+              const y2 = nextNum();
+              const x = nextNum();
+              const y = nextNum();
+              prevCp2x = x2;
+              prevCp2y = y2;
               sampleCubic(cx, cy, x1, y1, prevCp2x, prevCp2y, x, y, current, scale);
-              cx = x; cy = y;
+              cx = x;
+              cy = y;
             }
-            lastCmd = "C"; repeating = false; break;
+            lastCmd = "C";
+            repeating = false;
+            break;
           }
           case "s": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              const dx2 = nextNum(); const dy2 = nextNum();
-              const dx = nextNum(); const dy = nextNum();
-              const implicitCp1x = (lastCmd === "c" || lastCmd === "C" || lastCmd === "s" || lastCmd === "S") ? 2 * cx - prevCp2x : cx;
-              const implicitCp1y = (lastCmd === "c" || lastCmd === "C" || lastCmd === "s" || lastCmd === "S") ? 2 * cy - prevCp2y : cy;
-              prevCp2x = cx + dx2; prevCp2y = cy + dy2;
-              sampleCubic(cx, cy, implicitCp1x, implicitCp1y, prevCp2x, prevCp2y, cx + dx, cy + dy, current, scale);
-              cx += dx; cy += dy;
+              const dx2 = nextNum();
+              const dy2 = nextNum();
+              const dx = nextNum();
+              const dy = nextNum();
+              const implicitCp1x =
+                lastCmd === "c" || lastCmd === "C" || lastCmd === "s" || lastCmd === "S"
+                  ? 2 * cx - prevCp2x
+                  : cx;
+              const implicitCp1y =
+                lastCmd === "c" || lastCmd === "C" || lastCmd === "s" || lastCmd === "S"
+                  ? 2 * cy - prevCp2y
+                  : cy;
+              prevCp2x = cx + dx2;
+              prevCp2y = cy + dy2;
+              sampleCubic(
+                cx,
+                cy,
+                implicitCp1x,
+                implicitCp1y,
+                prevCp2x,
+                prevCp2y,
+                cx + dx,
+                cy + dy,
+                current,
+                scale,
+              );
+              cx += dx;
+              cy += dy;
             }
-            lastCmd = "s"; repeating = false; break;
+            lastCmd = "s";
+            repeating = false;
+            break;
           }
           case "l": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx += nextNum(); cy += nextNum(); pushPoint(cx, cy);
+              cx += nextNum();
+              cy += nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "l"; repeating = false; break;
+            lastCmd = "l";
+            repeating = false;
+            break;
           }
           case "L": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx = nextNum(); cy = nextNum(); pushPoint(cx, cy);
+              cx = nextNum();
+              cy = nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "L"; repeating = false; break;
+            lastCmd = "L";
+            repeating = false;
+            break;
           }
           case "h": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx += nextNum(); pushPoint(cx, cy);
+              cx += nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "h"; repeating = false; break;
+            lastCmd = "h";
+            repeating = false;
+            break;
           }
           case "H": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx = nextNum(); pushPoint(cx, cy);
+              cx = nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "H"; repeating = false; break;
+            lastCmd = "H";
+            repeating = false;
+            break;
           }
           case "v": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cy += nextNum(); pushPoint(cx, cy);
+              cy += nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "v"; repeating = false; break;
+            lastCmd = "v";
+            repeating = false;
+            break;
           }
           case "V": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cy = nextNum(); pushPoint(cx, cy);
+              cy = nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "V"; repeating = false; break;
+            lastCmd = "V";
+            repeating = false;
+            break;
           }
           case "a": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              nextNum(); nextNum(); nextNum(); nextNum(); nextNum();
-              cx += nextNum(); cy += nextNum(); pushPoint(cx, cy);
+              nextNum();
+              nextNum();
+              nextNum();
+              nextNum();
+              nextNum();
+              cx += nextNum();
+              cy += nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "a"; repeating = false; break;
+            lastCmd = "a";
+            repeating = false;
+            break;
           }
           case "A": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              nextNum(); nextNum(); nextNum(); nextNum(); nextNum();
-              cx = nextNum(); cy = nextNum(); pushPoint(cx, cy);
+              nextNum();
+              nextNum();
+              nextNum();
+              nextNum();
+              nextNum();
+              cx = nextNum();
+              cy = nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "A"; repeating = false; break;
+            lastCmd = "A";
+            repeating = false;
+            break;
           }
           case "t": {
             while (i < tokens.length && tokens[i].num !== undefined) {
-              cx += nextNum(); cy += nextNum(); pushPoint(cx, cy);
+              cx += nextNum();
+              cy += nextNum();
+              pushPoint(cx, cy);
             }
-            lastCmd = "t"; repeating = false; break;
+            lastCmd = "t";
+            repeating = false;
+            break;
           }
-          case "Z": case "z": {
-            lastCmd = cmd; repeating = false; break;
+          case "Z":
+          case "z": {
+            lastCmd = cmd;
+            repeating = false;
+            break;
           }
           default:
             repeating = false;
@@ -874,9 +1119,21 @@ function parseSvgPathD(d: string, scale: number): Point[][] {
 }
 
 const BEZIER_STEPS = 10;
-function sampleCubic(p0x: number, p0y: number, p1x: number, p1y: number, p2x: number, p2y: number, p3x: number, p3y: number, out: Point[], scale: number) {
+function sampleCubic(
+  p0x: number,
+  p0y: number,
+  p1x: number,
+  p1y: number,
+  p2x: number,
+  p2y: number,
+  p3x: number,
+  p3y: number,
+  out: Point[],
+  scale: number,
+) {
   for (let step = 1; step <= BEZIER_STEPS; step++) {
-    const t = step / BEZIER_STEPS; const mt = 1 - t;
+    const t = step / BEZIER_STEPS;
+    const mt = 1 - t;
     const x = mt * mt * mt * p0x + 3 * mt * mt * t * p1x + 3 * mt * t * t * p2x + t * t * t * p3x;
     const y = mt * mt * mt * p0y + 3 * mt * mt * t * p1y + 3 * mt * t * t * p2y + t * t * t * p3y;
     out.push({ x: x * scale, y: y * scale });

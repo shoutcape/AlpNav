@@ -9,7 +9,7 @@ describe("parseRestaurants", () => {
         type: "node",
         id: 123,
         lat: 47.136,
-        lon: 11.870,
+        lon: 11.87,
         tags: { amenity: "restaurant", name: "Ahornhütte" },
       },
     ];
@@ -18,7 +18,7 @@ describe("parseRestaurants", () => {
     assert.equal(result[0].osmId, "node/123");
     assert.equal(result[0].name, "Ahornhütte");
     assert.equal(result[0].amenityType, "restaurant");
-    assert.deepStrictEqual(result[0].geo, { lat: 47.136, lng: 11.870 });
+    assert.deepStrictEqual(result[0].geo, { lat: 47.136, lng: 11.87 });
   });
 
   it("parses a way restaurant using centroid", () => {
@@ -61,7 +61,10 @@ describe("parseRestaurants", () => {
         type: "way",
         id: 999,
         tags: { aerialway: "gondola", amenity: "restaurant", name: "Station Cafe" },
-        geometry: [{ lat: 47.1, lon: 11.8 }, { lat: 47.2, lon: 11.9 }],
+        geometry: [
+          { lat: 47.1, lon: 11.8 },
+          { lat: 47.2, lon: 11.9 },
+        ],
       },
     ];
     const result = parseRestaurants(elements);

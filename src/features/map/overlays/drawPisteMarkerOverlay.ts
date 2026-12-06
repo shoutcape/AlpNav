@@ -10,18 +10,26 @@ const DIFFICULTY_COLORS: Record<PisteDifficulty, number> = {
   unknown: 0x9e9e9e,
 };
 
-export function drawPisteBadge(container: Container, piste: Piste, cx: number, cy: number, visualScale: number = 1): void {
+export function drawPisteBadge(
+  container: Container,
+  piste: Piste,
+  cx: number,
+  cy: number,
+  visualScale: number = 1,
+): void {
   const g = new Graphics();
   const radius = BADGE_R * visualScale;
   const SLASH_INSET = radius * 0.707; // edge-to-edge at 45°
   const fill = piste.status === "closed" ? CLOSED_COLOR : DIFFICULTY_COLORS[piste.difficulty];
 
-  g.circle(cx, cy, radius).fill({ color: fill }).stroke({ color: 0x000000, width: 1.5 * visualScale });
+  g.circle(cx, cy, radius)
+    .fill({ color: fill })
+    .stroke({ color: 0x000000, width: 1.5 * visualScale });
   if (piste.status === "closed") {
     g.moveTo(cx - SLASH_INSET, cy + SLASH_INSET)
-     .lineTo(cx + SLASH_INSET, cy - SLASH_INSET)
-     .moveTo(cx - SLASH_INSET, cy - SLASH_INSET)
-     .lineTo(cx + SLASH_INSET, cy + SLASH_INSET)
+      .lineTo(cx + SLASH_INSET, cy - SLASH_INSET)
+      .moveTo(cx - SLASH_INSET, cy - SLASH_INSET)
+      .lineTo(cx + SLASH_INSET, cy + SLASH_INSET)
       .stroke({ color: 0x000000, width: 2 * visualScale, alpha: 0.8 });
   }
 
@@ -30,7 +38,12 @@ export function drawPisteBadge(container: Container, piste: Piste, cx: number, c
   if (piste.number) {
     const label = new Text({
       text: piste.number,
-      style: { fill: 0xffffff, fontFamily: "Arial", fontSize: 14 * visualScale, fontWeight: "bold" },
+      style: {
+        fill: 0xffffff,
+        fontFamily: "Arial",
+        fontSize: 14 * visualScale,
+        fontWeight: "bold",
+      },
     });
     label.anchor.set(0.5);
     label.position.set(cx, cy);
@@ -38,7 +51,11 @@ export function drawPisteBadge(container: Container, piste: Piste, cx: number, c
   }
 }
 
-export function drawPisteMarkerOverlay(container: Container, pistes: Piste[], visualScale: number = 1): void {
+export function drawPisteMarkerOverlay(
+  container: Container,
+  pistes: Piste[],
+  visualScale: number = 1,
+): void {
   for (const piste of pistes) {
     if (!piste.icons?.length || !piste.number) continue;
     for (const { x, y } of piste.icons) {

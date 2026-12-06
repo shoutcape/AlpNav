@@ -2,10 +2,10 @@ import { Container, Graphics } from "pixi.js";
 import type { Piste, PisteDifficulty, Point } from "@/lib/domain/types";
 
 const DIFFICULTY_COLORS: Record<PisteDifficulty, number> = {
-  easy:      0x0069ea,
-  medium:    0xff0000,
+  easy: 0x0069ea,
+  medium: 0xff0000,
   difficult: 0x000000,
-  unknown:   0x9e9e9e,
+  unknown: 0x9e9e9e,
 };
 
 const CLOSED_COLOR = 0x9e9e9e;
@@ -57,7 +57,11 @@ function drawDashedSegment(g: Graphics, seg: Point[], visualScale: number): void
   }
 }
 
-export function drawPisteOverlay(container: Container, pistes: Piste[], visualScale: number = 1): void {
+export function drawPisteOverlay(
+  container: Container,
+  pistes: Piste[],
+  visualScale: number = 1,
+): void {
   const byColor = new Map<number, Piste[]>();
 
   for (const piste of pistes) {

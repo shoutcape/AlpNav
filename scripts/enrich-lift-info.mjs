@@ -9,7 +9,9 @@ import { dirname, join } from "path";
 const resortId = process.argv[2];
 if (!resortId) {
   console.error("Usage: node scripts/enrich-lift-info.mjs <resort-id>");
-  console.error("Available resorts: zillertal-arena, mayrhofner-bergbahnen, hochzillertal-hochfugen-spieljoch");
+  console.error(
+    "Available resorts: zillertal-arena, mayrhofner-bergbahnen, hochzillertal-hochfugen-spieljoch",
+  );
   process.exit(1);
 }
 
@@ -42,7 +44,8 @@ function extractGalleryImages(html) {
   const galleryStart = html.indexOf('class="gallery"');
   if (galleryStart === -1) return imgs;
   const galleryEnd = html.indexOf("</section>", galleryStart);
-  const galleryHtml = galleryEnd !== -1 ? html.slice(galleryStart, galleryEnd) : html.slice(galleryStart);
+  const galleryHtml =
+    galleryEnd !== -1 ? html.slice(galleryStart, galleryEnd) : html.slice(galleryStart);
 
   const imgRe = /<img[^>]+src="([^"]+)"/g;
   let match;
@@ -136,11 +139,14 @@ async function main() {
       process.stdout.write(` no data\n`);
     }
 
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 150));
   }
 
   writeFileSync(DATA_PATH, JSON.stringify(data, null, 2));
   console.log(`\nDone. Enriched ${enriched}/${lifts.length} lifts. data.json updated.`);
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

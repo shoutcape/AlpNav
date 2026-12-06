@@ -6,7 +6,7 @@
 - React 19
 - TypeScript
 - Tailwind CSS 4
-- ESLint 9
+- oxlint (type-aware) and oxfmt
 - pnpm
 - App Router (`src/app`)
 
@@ -30,3 +30,10 @@
 - When a larger feature is needed, split it into clear sub-steps and complete only the next smallest useful step.
 - Prefer simple, verifiable progress over broad speculative implementation.
 - For mobile development and UI verification, use `390x844` (iPhone 12 Pro) as the minimum viewport size target. Maximum is `450x950`
+
+## Code quality
+
+- Review changed comments with the [no-comments skill](.agents/skills/no-comments/SKILL.md) before handoff.
+- For module design or an architecture review, use the [deep-module review skill](.agents/skills/improve-codebase-architecture/SKILL.md). Keep provider-specific rules inside the module that owns them and exercise behaviour through the interface its callers use.
+- Use `pnpm format` to apply formatting. The Claude edit hook runs oxfmt and oxlint on edited files. Other agents can run `pnpm exec oxlint --format agent <files>` while editing.
+- Run `pnpm check` before handoff. For UI changes, also exercise the changed interaction in the browser at the project's mobile viewport and report the observed result.

@@ -3,10 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const BBOXES = {
-  "zillertal-arena": { south: 47.10, west: 11.87, north: 47.35, east: 12.25 },
-  "mayrhofner-bergbahnen": { south: 47.12, west: 11.70, north: 47.21, east: 11.90 },
-  "hochzillertal-hochfugen-spieljoch": { south: 47.15, west: 11.80, north: 47.30, east: 11.95 },
-  "hintertuxer-gletscher": { south: 47.02, west: 11.62, north: 47.10, east: 11.72 },
+  "zillertal-arena": { south: 47.1, west: 11.87, north: 47.35, east: 12.25 },
+  "mayrhofner-bergbahnen": { south: 47.12, west: 11.7, north: 47.21, east: 11.9 },
+  "hochzillertal-hochfugen-spieljoch": { south: 47.15, west: 11.8, north: 47.3, east: 11.95 },
+  "hintertuxer-gletscher": { south: 47.02, west: 11.62, north: 47.1, east: 11.72 },
 };
 
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
@@ -102,7 +102,8 @@ out geom qt;
   process.stdout.write(`Written to ${dest}\n`);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+const isMain =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : String(error));

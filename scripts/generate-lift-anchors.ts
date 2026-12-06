@@ -14,10 +14,13 @@ import { JSDOM } from "jsdom";
 
 // --- Resort configs ---
 const RESORTS = [
-  { id: "zillertal-arena", bbox: { south: 47.10, west: 11.87, north: 47.35, east: 12.25 } },
-  { id: "mayrhofner-bergbahnen", bbox: { south: 47.12, west: 11.82, north: 47.20, east: 11.90 } },
-  { id: "hintertuxer-gletscher", bbox: { south: 47.02, west: 11.62, north: 47.10, east: 11.72 } },
-  { id: "hochzillertal-hochfugen-spieljoch", bbox: { south: 47.15, west: 11.80, north: 47.30, east: 11.95 } },
+  { id: "zillertal-arena", bbox: { south: 47.1, west: 11.87, north: 47.35, east: 12.25 } },
+  { id: "mayrhofner-bergbahnen", bbox: { south: 47.12, west: 11.82, north: 47.2, east: 11.9 } },
+  { id: "hintertuxer-gletscher", bbox: { south: 47.02, west: 11.62, north: 47.1, east: 11.72 } },
+  {
+    id: "hochzillertal-hochfugen-spieljoch",
+    bbox: { south: 47.15, west: 11.8, north: 47.3, east: 11.95 },
+  },
 ];
 
 type AnchorPoint = {
@@ -56,7 +59,10 @@ type LiftMatch = {
 const CACHE_DIR = join(process.cwd(), "scripts/.osm-cache");
 
 // --- Overpass: get full geometry so we can extract valley/mountain station coords ---
-async function queryOverpassLifts(bbox: typeof RESORTS[0]["bbox"], resortId?: string): Promise<OsmLift[]> {
+async function queryOverpassLifts(
+  bbox: (typeof RESORTS)[0]["bbox"],
+  resortId?: string,
+): Promise<OsmLift[]> {
   // Check cache first to avoid hammering Overpass
   if (resortId) {
     if (!existsSync(CACHE_DIR)) mkdirSync(CACHE_DIR, { recursive: true });
@@ -91,7 +97,10 @@ async function queryOverpassLifts(bbox: typeof RESORTS[0]["bbox"], resortId?: st
       name: el.tags.name,
       aerialway: el.tags.aerialway,
       startNode: { lat: el.geometry[0].lat, lon: el.geometry[0].lon },
-      endNode: { lat: el.geometry[el.geometry.length - 1].lat, lon: el.geometry[el.geometry.length - 1].lon },
+      endNode: {
+        lat: el.geometry[el.geometry.length - 1].lat,
+        lon: el.geometry[el.geometry.length - 1].lon,
+      },
     }));
 
   // Cache results
@@ -113,7 +122,9 @@ async function getElevations(coords: { lat: number; lon: number }[]): Promise<nu
 }
 
 // --- Read intermaps lift data from data.json ---
-function loadIntermapsLiftMeta(resortId: string): { id: string; name: string; altitudeValley?: number; altitudeMountain?: number }[] {
+function loadIntermapsLiftMeta(
+  resortId: string,
+): { id: string; name: string; altitudeValley?: number; altitudeMountain?: number }[] {
   const dataPath = join(process.cwd(), "public/resorts", resortId, "overlays/data.json");
   const data = JSON.parse(readFileSync(dataPath, "utf-8"));
   // data.json is { lifts: [...], slopes: [...], ... } — NOT a flat array
@@ -129,7 +140,9 @@ function loadIntermapsLiftMeta(resortId: string): { id: string; name: string; al
 // Mirrors the logic in parser.ts:498-574 (parseLifts) which handles
 // <polyline>, <path>, and <line> elements. Uses jsdom for Node.js DOM access.
 // IMPORTANT: 4 of 5 resorts use <path d="..."> elements, not <polyline>.
-function loadLiftSvgEndpoints(resortId: string): Map<string, { endpointA: { x: number; y: number }; endpointB: { x: number; y: number } }> {
+function loadLiftSvgEndpoints(
+  resortId: string,
+): Map<string, { endpointA: { x: number; y: number }; endpointB: { x: number; y: number } }> {
   const manifestPath = join(process.cwd(), "public/resorts", resortId, "panorama/manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
   const maxLevel = manifest.levels[manifest.levels.length - 1];
@@ -142,7 +155,10 @@ function loadLiftSvgEndpoints(resortId: string): Map<string, { endpointA: { x: n
   const svgWidth = parseFloat(doc.documentElement.getAttribute("width") || "1024");
   const scale = maxLevel.width / svgWidth;
 
-  const results = new Map<string, { endpointA: { x: number; y: number }; endpointB: { x: number; y: number } }>();
+  const results = new Map<
+    string,
+    { endpointA: { x: number; y: number }; endpointB: { x: number; y: number } }
+  >();
   const groupPattern = /^L_(\d+)_group$/;
 
   for (const group of Array.from(doc.querySelectorAll("g[id]"))) {
@@ -171,9 +187,11 @@ function loadLiftSvgEndpoints(resortId: string): Map<string, { endpointA: { x: n
       const d = pathEl.getAttribute("d");
       if (!d) continue;
       const coords: { x: number; y: number }[] = [];
-      let cx = 0, cy = 0;
+      let cx = 0,
+        cy = 0;
 
-      const tokens: string[] = d.match(/[MmLlCcSsHhVvZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g) ?? [];
+      const tokens: string[] =
+        d.match(/[MmLlCcSsHhVvZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g) ?? [];
       let cmd = "";
       const nums: number[] = [];
 
@@ -184,35 +202,43 @@ function loadLiftSvgEndpoints(resortId: string): Map<string, { endpointA: { x: n
         } else {
           nums.push(parseFloat(tok));
           if (cmd === "M" && nums.length === 2) {
-            cx = nums[0]; cy = nums[1];
+            cx = nums[0];
+            cy = nums[1];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "m" && nums.length === 2) {
-            cx += nums[0]; cy += nums[1];
+            cx += nums[0];
+            cy += nums[1];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "L" && nums.length === 2) {
-            cx = nums[0]; cy = nums[1];
+            cx = nums[0];
+            cy = nums[1];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "l" && nums.length === 2) {
-            cx += nums[0]; cy += nums[1];
+            cx += nums[0];
+            cy += nums[1];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "C" && nums.length === 6) {
-            cx = nums[4]; cy = nums[5];
+            cx = nums[4];
+            cy = nums[5];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "c" && nums.length === 6) {
-            cx += nums[4]; cy += nums[5];
+            cx += nums[4];
+            cy += nums[5];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "S" && nums.length === 4) {
-            cx = nums[2]; cy = nums[3];
+            cx = nums[2];
+            cy = nums[3];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           } else if (cmd === "s" && nums.length === 4) {
-            cx += nums[2]; cy += nums[3];
+            cx += nums[2];
+            cy += nums[3];
             coords.push({ x: cx * scale, y: cy * scale });
             nums.length = 0;
           }
@@ -259,21 +285,26 @@ function normalize(s: string): string {
 // These overrides force correct pairings. Key = intermaps ID, value = OSM ID.
 const MANUAL_OVERRIDES: Record<string, number> = {
   // Mayrhofen: Penkenbahn is the gondola, Penken-Express is the chairlift
-  "L_60429": 30978865,   // Penkenbahn → Penkenbahn (gondola)
-  "L_60432": 26158184,   // 6SB Penken Express → Penken-Express (chair_lift)
+  L_60429: 30978865, // Penkenbahn → Penkenbahn (gondola)
+  L_60432: 26158184, // 6SB Penken Express → Penken-Express (chair_lift)
   // Mayrhofen: Horbergbahn is a gondola, not the same as 8er Horbergjoch
-  "L_60430": 156215470,  // Horbergbahn → Horbergbahn (gondola)
+  L_60430: 156215470, // Horbergbahn → Horbergbahn (gondola)
 };
 
 // IDs to skip matching (no valid OSM match in this resort's bbox)
 const SKIP_IDS = new Set([
   "L_604204", // 8er Horbergjoch — not in Mayrhofen OSM bbox
-  "L_60443",  // Horberg Shuttle — falsely matches Horbergbahn (different lift)
+  "L_60443", // Horberg Shuttle — falsely matches Horbergbahn (different lift)
 ]);
 
 // --- Match OSM lifts to intermaps lifts by name ---
 function matchLiftsByName(
-  intermapsLifts: { id: string; name: string; altitudeValley?: number; altitudeMountain?: number }[],
+  intermapsLifts: {
+    id: string;
+    name: string;
+    altitudeValley?: number;
+    altitudeMountain?: number;
+  }[],
   osmLifts: OsmLift[],
 ): LiftMatch[] {
   const matches: LiftMatch[] = [];
@@ -286,7 +317,12 @@ function matchLiftsByName(
     if (overrideOsmId !== undefined) {
       const osm = osmLifts.find((o) => o.osmId === overrideOsmId);
       if (osm) {
-        matches.push({ intermapsId: im.id, osmId: osm.osmId, confidence: "high", reason: "manual override" });
+        matches.push({
+          intermapsId: im.id,
+          osmId: osm.osmId,
+          confidence: "high",
+          reason: "manual override",
+        });
         usedOsm.add(osm.osmId);
         usedIm.add(im.id);
       }
@@ -302,7 +338,12 @@ function matchLiftsByName(
       if (usedOsm.has(osm.osmId)) continue;
       const osmNorm = normalize(osm.name);
       if (imNorm === osmNorm) {
-        matches.push({ intermapsId: im.id, osmId: osm.osmId, confidence: "high", reason: "exact normalized match" });
+        matches.push({
+          intermapsId: im.id,
+          osmId: osm.osmId,
+          confidence: "high",
+          reason: "exact normalized match",
+        });
         usedOsm.add(osm.osmId);
         usedIm.add(im.id);
         break;
@@ -330,7 +371,12 @@ function matchLiftsByName(
       }
     }
     if (bestOsm) {
-      matches.push({ intermapsId: im.id, osmId: bestOsm.osmId, confidence: "medium", reason: "substring match" });
+      matches.push({
+        intermapsId: im.id,
+        osmId: bestOsm.osmId,
+        confidence: "medium",
+        reason: "substring match",
+      });
       usedOsm.add(bestOsm.osmId);
       usedIm.add(im.id);
     }
@@ -349,7 +395,10 @@ function assignBottomTop(
   osm: OsmLift,
   osmStartElevation: number,
   osmEndElevation: number,
-): { bottom: { panorama: { x: number; y: number }; geo: { lat: number; lng: number } }; top: { panorama: { x: number; y: number }; geo: { lat: number; lng: number } } } {
+): {
+  bottom: { panorama: { x: number; y: number }; geo: { lat: number; lng: number } };
+  top: { panorama: { x: number; y: number }; geo: { lat: number; lng: number } };
+} {
   const valleyAlt = intermaps.altitudeValley ?? 0;
   const mountainAlt = intermaps.altitudeMountain ?? Infinity;
 
@@ -387,9 +436,16 @@ async function main() {
     console.log(`\n=== ${resort.id} ===`);
 
     // 1. Load existing anchors
-    const anchorPath = join(process.cwd(), "public/resorts", resort.id, "overlays/anchor-points.json");
+    const anchorPath = join(
+      process.cwd(),
+      "public/resorts",
+      resort.id,
+      "overlays/anchor-points.json",
+    );
     const existing: AnchorPoint[] = JSON.parse(readFileSync(anchorPath, "utf-8"));
-    const nonLiftAnchors = existing.filter((a) => a.type !== "lift-bottom" && a.type !== "lift-top");
+    const nonLiftAnchors = existing.filter(
+      (a) => a.type !== "lift-bottom" && a.type !== "lift-top",
+    );
 
     // 2. Load intermaps data
     const liftMeta = loadIntermapsLiftMeta(resort.id);
@@ -450,7 +506,9 @@ async function main() {
         snapRadius: 400,
       });
 
-      console.log(`  ✓ ${im.name} ↔ ${osm.name} [${match.confidence}] elev: ${elev.start.toFixed(0)}m→${elev.end.toFixed(0)}m`);
+      console.log(
+        `  ✓ ${im.name} ↔ ${osm.name} [${match.confidence}] elev: ${elev.start.toFixed(0)}m→${elev.end.toFixed(0)}m`,
+      );
     }
 
     // Report unmatched

@@ -15,27 +15,31 @@ export function drawLiftBadge(g: Graphics, lift: Lift, visualScale: number = 1):
   if (!lift.icon) return;
   const { x, y } = lift.icon;
   const isClosed = lift.status === "closed";
-  
+
   const fill = isClosed ? CLOSED_FILL : BADGE_FILL;
   const cabinFill = isClosed ? CLOSED_CABIN_FILL : CABIN_FILL;
 
   g.circle(x, y, BADGE_R * visualScale)
     .fill({ color: fill })
     .stroke({ color: BADGE_STROKE_COLOR, width: BADGE_STROKE_W * visualScale });
-  
+
   drawSymbol(g, lift.liftType, x, y, visualScale, cabinFill);
 
   if (isClosed) {
     const SLASH_INSET = BADGE_R * visualScale * 0.707;
     g.moveTo(x - SLASH_INSET, y + SLASH_INSET)
-     .lineTo(x + SLASH_INSET, y - SLASH_INSET)
-     .moveTo(x - SLASH_INSET, y - SLASH_INSET)
-     .lineTo(x + SLASH_INSET, y + SLASH_INSET)
-     .stroke({ color: 0x000000, width: 2 * visualScale, alpha: 0.8 });
+      .lineTo(x + SLASH_INSET, y - SLASH_INSET)
+      .moveTo(x - SLASH_INSET, y - SLASH_INSET)
+      .lineTo(x + SLASH_INSET, y + SLASH_INSET)
+      .stroke({ color: 0x000000, width: 2 * visualScale, alpha: 0.8 });
   }
 }
 
-export function drawLiftMarkerOverlay(container: Container, lifts: Lift[], visualScale: number = 1): void {
+export function drawLiftMarkerOverlay(
+  container: Container,
+  lifts: Lift[],
+  visualScale: number = 1,
+): void {
   const g = new Graphics();
   container.addChild(g);
   for (const lift of lifts) {
@@ -43,11 +47,24 @@ export function drawLiftMarkerOverlay(container: Container, lifts: Lift[], visua
   }
 }
 
-function drawSymbol(g: Graphics, liftType: LiftType, cx: number, cy: number, s: number, cabinFill: number): void {
+function drawSymbol(
+  g: Graphics,
+  liftType: LiftType,
+  cx: number,
+  cy: number,
+  s: number,
+  cabinFill: number,
+): void {
   switch (liftType) {
-    case "gondola":   drawGondola(g, cx, cy, s, cabinFill);   break;
-    case "chairlift": drawChairlift(g, cx, cy, s); break;
-    case "drag":      drawDragLift(g, cx, cy, s);  break;
+    case "gondola":
+      drawGondola(g, cx, cy, s, cabinFill);
+      break;
+    case "chairlift":
+      drawChairlift(g, cx, cy, s);
+      break;
+    case "drag":
+      drawDragLift(g, cx, cy, s);
+      break;
     default:
       g.circle(cx, cy, 4 * s).fill({ color: WHITE });
   }
@@ -63,13 +80,14 @@ function drawGondola(g: Graphics, cx: number, cy: number, s: number, cabinFill: 
     .stroke({ color: WHITE, width: 2 * s, cap: "round" });
 
   // Grip clamp — small rectangle sitting on the cable at its midpoint (~0, -8.5)
-  g.roundRect(cx - 3 * s, cy - 11 * s, 6 * s, 3 * s, 1 * s)
-    .fill({ color: WHITE });
+  g.roundRect(cx - 3 * s, cy - 11 * s, 6 * s, 3 * s, 1 * s).fill({ color: WHITE });
 
   // V-shaped twin hangers: from bottom of grip down to top section edges
-  g.moveTo(cx - 1.5 * s, cy - 8 * s).lineTo(cx - 5 * s, cy - 3 * s)
+  g.moveTo(cx - 1.5 * s, cy - 8 * s)
+    .lineTo(cx - 5 * s, cy - 3 * s)
     .stroke({ color: WHITE, width: 1.5 * s, cap: "round" });
-  g.moveTo(cx + 1.5 * s, cy - 8 * s).lineTo(cx + 5 * s, cy - 3 * s)
+  g.moveTo(cx + 1.5 * s, cy - 8 * s)
+    .lineTo(cx + 5 * s, cy - 3 * s)
     .stroke({ color: WHITE, width: 1.5 * s, cap: "round" });
 
   // Top mounting deck (flat section between hangers and main cabin)
@@ -83,12 +101,10 @@ function drawGondola(g: Graphics, cx: number, cy: number, s: number, cabinFill: 
     .stroke({ color: WHITE, width: 1.5 * s });
 
   // Left window
-  g.roundRect(cx - 7 * s, cy + 2 * s, 5 * s, 7 * s, 1 * s)
-    .stroke({ color: WHITE, width: 1 * s });
+  g.roundRect(cx - 7 * s, cy + 2 * s, 5 * s, 7 * s, 1 * s).stroke({ color: WHITE, width: 1 * s });
 
   // Right window
-  g.roundRect(cx + 2 * s, cy + 2 * s, 5 * s, 7 * s, 1 * s)
-    .stroke({ color: WHITE, width: 1 * s });
+  g.roundRect(cx + 2 * s, cy + 2 * s, 5 * s, 7 * s, 1 * s).stroke({ color: WHITE, width: 1 * s });
 }
 
 /**
@@ -111,16 +127,16 @@ function drawChairlift(g: Graphics, cx: number, cy: number, s: number): void {
   // Angular C-bracket (opens right, body to the left):
   // top arm goes left → down (longer) → bottom arm goes right, landing at L corner
   g.moveTo(cx, cy - 4 * s)
-    .lineTo(cx - 4 * s, cy - 4 * s)  // top arm goes left
-    .lineTo(cx - 4 * s, cy + 8 * s)  // left side — extended for lower seat
-    .lineTo(cx, cy + 8 * s)      // bottom arm returns right → L corner
+    .lineTo(cx - 4 * s, cy - 4 * s) // top arm goes left
+    .lineTo(cx - 4 * s, cy + 8 * s) // left side — extended for lower seat
+    .lineTo(cx, cy + 8 * s) // bottom arm returns right → L corner
     .stroke({ color: WHITE, width: 2 * s, cap: "round", join: "miter" });
 
   // L-shaped chair: corner at (cx, cy+8) = where C lands
   // Longer backrest extends UP from corner, seat extends RIGHT (uphill)
-  g.moveTo(cx, cy + 0)        // free top of backrest
-    .lineTo(cx, cy + 8 * s)       // backrest down to corner
-    .lineTo(cx + 7 * s, cy + 8 * s)   // seat extends uphill
+  g.moveTo(cx, cy + 0) // free top of backrest
+    .lineTo(cx, cy + 8 * s) // backrest down to corner
+    .lineTo(cx + 7 * s, cy + 8 * s) // seat extends uphill
     .stroke({ color: WHITE, width: 2 * s, cap: "round", join: "round" });
 
   // Small footrest below seat

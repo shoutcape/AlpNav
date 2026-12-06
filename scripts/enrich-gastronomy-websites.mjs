@@ -9,7 +9,9 @@ import { dirname, join } from "path";
 const resortId = process.argv[2];
 if (!resortId) {
   console.error("Usage: node scripts/enrich-gastronomy-websites.mjs <resort-id>");
-  console.error("Available resorts: zillertal-arena, mayrhofner-bergbahnen, hochzillertal-hochfugen-spieljoch");
+  console.error(
+    "Available resorts: zillertal-arena, mayrhofner-bergbahnen, hochzillertal-hochfugen-spieljoch",
+  );
   process.exit(1);
 }
 
@@ -77,7 +79,7 @@ async function main() {
   const pois = [
     ...(data.pois?.["202"] ?? []),
     ...(data.pois?.["3001"] ?? []),
-    ...(data.pois?.["3002"] ?? [])
+    ...(data.pois?.["3002"] ?? []),
   ];
 
   if (pois.length === 0) {
@@ -104,11 +106,14 @@ async function main() {
       process.stdout.write(` no website\n`);
     }
     // Small delay to be polite to the server
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 150));
   }
 
   writeFileSync(DATA_PATH, JSON.stringify(data, null, 2));
   console.log(`\nDone. Enriched ${enriched}/${pois.length} POIs. data.json updated.`);
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

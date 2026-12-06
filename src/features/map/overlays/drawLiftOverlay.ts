@@ -8,7 +8,11 @@ const OPEN_OUTLINE = 0x1b5e20;
 const CLOSED_INNER = 0x9e9e9e;
 const CLOSED_OUTLINE = 0x616161;
 
-export function drawLiftOverlay(container: Container, lifts: Lift[], visualScale: number = 1): void {
+export function drawLiftOverlay(
+  container: Container,
+  lifts: Lift[],
+  visualScale: number = 1,
+): void {
   const openOutline = new Graphics();
   const openInner = new Graphics();
   const closedOutline = new Graphics();
@@ -54,7 +58,7 @@ export function drawLiftOverlay(container: Container, lifts: Lift[], visualScale
 
   openOutline.stroke({ width: 8 * visualScale, color: OPEN_OUTLINE });
   openInner.stroke({ width: 4 * visualScale, color: OPEN_INNER });
-  
+
   closedOutline.stroke({ width: 8 * visualScale, color: CLOSED_OUTLINE });
   closedInner.stroke({ width: 4 * visualScale, color: CLOSED_INNER });
 

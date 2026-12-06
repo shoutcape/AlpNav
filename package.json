@@ -2,12 +2,15 @@
   "name": "alpnav",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.29.3",
   "scripts": {
     "dev": "portless run next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "oxlint && node scripts/lint/comment-baseline.mjs --check",
+    "comments:baseline": "node scripts/lint/comment-baseline.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run src && node --test scripts/*.test.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "sync:arena": "node scripts/download-artwork.mjs zillertal-arena && node scripts/download-overlays.mjs zillertal-arena && node scripts/convert-tiles.mjs public/resorts/zillertal-arena/panorama",
     "sync:mayrhofen": "node scripts/download-artwork.mjs mayrhofner-bergbahnen && node scripts/download-overlays.mjs mayrhofner-bergbahnen && node scripts/convert-tiles.mjs public/resorts/mayrhofner-bergbahnen/panorama",
     "sync:hochzillertal": "node scripts/download-artwork.mjs hochzillertal-hochfugen-spieljoch && node scripts/download-overlays.mjs hochzillertal-hochfugen-spieljoch && node scripts/convert-tiles.mjs public/resorts/hochzillertal-hochfugen-spieljoch/panorama",
@@ -19,7 +22,9 @@
     "fetch-restaurants:arena": "node scripts/fetch-osm-restaurants.mjs zillertal-arena",
     "fetch-restaurants:mayrhofen": "node scripts/fetch-osm-restaurants.mjs mayrhofner-bergbahnen",
     "fetch-restaurants:hochzillertal": "node scripts/fetch-osm-restaurants.mjs hochzillertal-hochfugen-spieljoch",
-    "fetch-restaurants:hintertuxer-gletscher": "node scripts/fetch-osm-restaurants.mjs hintertuxer-gletscher"
+    "fetch-restaurants:hintertuxer-gletscher": "node scripts/fetch-osm-restaurants.mjs hintertuxer-gletscher",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -37,12 +42,15 @@
     "@types/node": "20.19.37",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "eslint": "9.39.4",
-    "eslint-config-next": "16.1.7",
     "jsdom": "^29.0.1",
+    "oxc-parser": "0.156.0",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "oxlint-tsgolint": "7.0.2009",
     "sharp": "^0.34.5",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vitest": "^4.1.2"
-  }
+  },
+  "packageManager": "pnpm@10.29.3"
 }

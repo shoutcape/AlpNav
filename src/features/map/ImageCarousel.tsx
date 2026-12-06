@@ -8,7 +8,7 @@ type Props = {
 
 export function ImageCarousel({ imageUrls, alt }: Props) {
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
-  const validUrls = imageUrls.filter(url => !failedUrls.has(url));
+  const validUrls = imageUrls.filter((url) => !failedUrls.has(url));
   const n = validUrls.length;
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -39,12 +39,10 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
   useEffect(() => {
     setFailedUrls(new Set());
     const initialN = imageUrls.length;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStripIndex(initialN > 1 ? 1 : 0);
     setSkipTransition(true);
     setLoaded(false);
     setLightboxOpen(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imageUrls]);
 
   // Adjust carousel if an image fails and the bounds shrink
@@ -170,9 +168,7 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
     if (!didSwipe.current) setLightboxOpen(true);
   }
 
-  const strip = n > 1
-    ? [validUrls[n - 1], ...validUrls, validUrls[0]]
-    : validUrls;
+  const strip = n > 1 ? [validUrls[n - 1], ...validUrls, validUrls[0]] : validUrls;
 
   const firstRealIndex = n > 1 ? 1 : 0;
 
@@ -208,7 +204,7 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
                 onLoad={i === firstRealIndex ? () => setLoaded(true) : undefined}
                 onError={() => {
                   setSkipTransition(true);
-                  setFailedUrls(prev => {
+                  setFailedUrls((prev) => {
                     const next = new Set(prev);
                     next.add(url);
                     return next;
@@ -236,60 +232,121 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
             <>
               <button
                 className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm"
-                onClick={e => { e.stopPropagation(); navigate(stripIndexRef.current - 1); }}
-                onPointerDown={e => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(stripIndexRef.current - 1);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
               </button>
               <button
                 className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm"
-                onClick={e => { e.stopPropagation(); navigate(stripIndexRef.current + 1); }}
-                onPointerDown={e => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(stripIndexRef.current + 1);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </button>
             </>
           )}
         </div>
-      {n > 1 && (
-        <div className="flex justify-center gap-1 mt-1">
-          {validUrls.map((_, i) => (
-            <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === imgIndex ? "bg-white" : "bg-white/30"}`} />
-          ))}
-        </div>
-      )}
-    </div>
+        {n > 1 && (
+          <div className="flex justify-center gap-1 mt-1">
+            {validUrls.map((_, i) => (
+              <span
+                key={i}
+                className={`w-1.5 h-1.5 rounded-full ${i === imgIndex ? "bg-white" : "bg-white/30"}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
-      {lightboxOpen && typeof document !== "undefined" && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm"
-          onClick={() => setLightboxOpen(false)}
-        >
-          <img
-            src={validUrls[imgIndex]}
-            alt={alt}
-            className="max-h-screen max-w-screen w-auto h-auto rounded-xl"
-            onClick={e => e.stopPropagation()}
-          />
-          {n > 1 && (
-            <>
-              <button
-                className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
-                onClick={e => { e.stopPropagation(); navigate(stripIndexRef.current - 1); }}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <button
-                className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
-                onClick={e => { e.stopPropagation(); navigate(stripIndexRef.current + 1); }}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            </>
-          )}
-        </div>,
-        document.body
-      )}
+      {lightboxOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm"
+            onClick={() => setLightboxOpen(false)}
+          >
+            <img
+              src={validUrls[imgIndex]}
+              alt={alt}
+              className="max-h-screen max-w-screen w-auto h-auto rounded-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+            {n > 1 && (
+              <>
+                <button
+                  className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(stripIndexRef.current - 1);
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="white"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button
+                  className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(stripIndexRef.current + 1);
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="white"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </>
+            )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

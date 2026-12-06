@@ -1,5 +1,14 @@
 import { Graphics } from "pixi.js";
-import type { Piste, Lift, GastronomySpot, Webcam, InfrastructurePoi, SportFunPoi, PisteDifficulty, Point } from "@/lib/domain/types";
+import type {
+  Piste,
+  Lift,
+  GastronomySpot,
+  Webcam,
+  InfrastructurePoi,
+  SportFunPoi,
+  PisteDifficulty,
+  Point,
+} from "@/lib/domain/types";
 import { SPORT_FUN_BADGE_R, drawSportFunBadge } from "./drawSportFunOverlay";
 import { drawLiftBadge } from "./drawLiftMarkerOverlay";
 import { drawPisteBadge } from "./drawPisteMarkerOverlay";
@@ -16,10 +25,10 @@ const INFRA_BADGE_CORNER = 4;
 const HIGHLIGHT_GOLD = 0xffd700;
 
 const HIGHLIGHT_PISTE_COLORS: Record<PisteDifficulty, number> = {
-  easy:      0x4da6ff,
-  medium:    0xff5c5c,
+  easy: 0x4da6ff,
+  medium: 0xff5c5c,
   difficult: 0x555555,
-  unknown:   0xbdbdbd,
+  unknown: 0xbdbdbd,
 };
 
 const DASH_LEN = 8;
@@ -137,7 +146,11 @@ export function drawLiftHighlight(g: Graphics, item: Lift | null, visualScale: n
 const WEBCAM_BADGE_R = 18;
 
 // Drawn on a layer above all marker containers — re-draws the badge and its gold highlight
-export function drawBadgeHighlight(g: Graphics, item: Piste | Lift | GastronomySpot | Webcam | InfrastructurePoi | SportFunPoi | null, visualScale: number = 1): void {
+export function drawBadgeHighlight(
+  g: Graphics,
+  item: Piste | Lift | GastronomySpot | Webcam | InfrastructurePoi | SportFunPoi | null,
+  visualScale: number = 1,
+): void {
   g.clear();
   g.removeChildren();
   if (!item) return;
@@ -154,8 +167,10 @@ export function drawBadgeHighlight(g: Graphics, item: Piste | Lift | GastronomyS
   if ("sportCategory" in item) {
     // SportFunPoi
     drawSportFunBadge(g, item, visualScale);
-    g.poly(hexPts(item.position.x, item.position.y, SPORT_FUN_BADGE_R * visualScale))
-      .stroke({ color: HIGHLIGHT_GOLD, width: 2 * visualScale });
+    g.poly(hexPts(item.position.x, item.position.y, SPORT_FUN_BADGE_R * visualScale)).stroke({
+      color: HIGHLIGHT_GOLD,
+      width: 2 * visualScale,
+    });
     return;
   }
 
@@ -163,7 +178,13 @@ export function drawBadgeHighlight(g: Graphics, item: Piste | Lift | GastronomyS
     // InfrastructurePoi
     drawInfrastructureBadge(g, item, visualScale);
     const s = INFRA_BADGE_SIZE * visualScale;
-    g.roundRect(item.position.x - s / 2, item.position.y - s / 2, s, s, INFRA_BADGE_CORNER * visualScale);
+    g.roundRect(
+      item.position.x - s / 2,
+      item.position.y - s / 2,
+      s,
+      s,
+      INFRA_BADGE_CORNER * visualScale,
+    );
     g.stroke({ color: HIGHLIGHT_GOLD, width: 1.5 * visualScale });
     return;
   }
@@ -180,13 +201,19 @@ export function drawBadgeHighlight(g: Graphics, item: Piste | Lift | GastronomyS
     // Piste — may have multiple icon positions
     for (const { x, y } of item.icons ?? []) {
       drawPisteBadge(g, item, x, y, visualScale);
-      g.circle(x, y, PISTE_BADGE_R * visualScale).stroke({ color: HIGHLIGHT_GOLD, width: 2 * visualScale });
+      g.circle(x, y, PISTE_BADGE_R * visualScale).stroke({
+        color: HIGHLIGHT_GOLD,
+        width: 2 * visualScale,
+      });
     }
   } else {
     // Lift — single icon
     if (item.icon) {
       drawLiftBadge(g, item, visualScale);
-      g.circle(item.icon.x, item.icon.y, LIFT_BADGE_R * visualScale).stroke({ color: HIGHLIGHT_GOLD, width: 2.5 * visualScale });
+      g.circle(item.icon.x, item.icon.y, LIFT_BADGE_R * visualScale).stroke({
+        color: HIGHLIGHT_GOLD,
+        width: 2.5 * visualScale,
+      });
     }
   }
 }

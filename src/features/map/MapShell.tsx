@@ -13,7 +13,11 @@ import { drawLiftOverlay } from "./overlays/drawLiftOverlay";
 import { drawLabelOverlay } from "./overlays/drawLabelOverlay";
 import { drawLiftMarkerOverlay } from "./overlays/drawLiftMarkerOverlay";
 import { drawPisteMarkerOverlay } from "./overlays/drawPisteMarkerOverlay";
-import { drawPisteHighlight, drawLiftHighlight, drawBadgeHighlight } from "./overlays/drawHighlightOverlay";
+import {
+  drawPisteHighlight,
+  drawLiftHighlight,
+  drawBadgeHighlight,
+} from "./overlays/drawHighlightOverlay";
 import { drawGastronomyMarkerOverlay } from "./overlays/drawGastronomyMarkerOverlay";
 import { drawWebcamMarkerOverlay } from "./overlays/drawWebcamMarkerOverlay";
 import { drawInfrastructureOverlay } from "./overlays/drawInfrastructureOverlay";
@@ -21,13 +25,22 @@ import { drawSportFunOverlay } from "./overlays/drawSportFunOverlay";
 import { hitTestOverlays } from "./hitTest";
 import { InfoSheet } from "./InfoSheet";
 import { Drawer } from "./Drawer";
-import type { ResortOverlayData, Piste, Lift, GastronomySpot, Webcam, InfrastructurePoi, SportFunPoi, PisteDifficulty } from "@/lib/domain/types";
+import type {
+  ResortOverlayData,
+  Piste,
+  Lift,
+  GastronomySpot,
+  Webcam,
+  InfrastructurePoi,
+  SportFunPoi,
+  PisteDifficulty,
+} from "@/lib/domain/types";
 import { applyFreshStatus, fetchFreshStatus } from "@/lib/resorts/status-refresh";
 import { RefreshButton } from "./RefreshButton";
 
 // Minimum viewport scale at which each tier becomes visible.
 // Scale 0.09 ≈ fully zoomed out on a 390px screen; ~2 ≈ fully zoomed in.
-const LABEL_TIER_SCALES = [0, 0.25, 0.50, 0.85] as const;
+const LABEL_TIER_SCALES = [0, 0.25, 0.5, 0.85] as const;
 const DIFFICULTIES: PisteDifficulty[] = ["easy", "medium", "difficult", "unknown"];
 
 type MapShellProps = {
@@ -43,7 +56,6 @@ type DebugStats = {
   loadedCount: number;
   totalCount: number;
 };
-
 
 const DEFAULT_PISTE_FILTER: Record<PisteDifficulty, boolean> = {
   easy: true,
@@ -71,7 +83,6 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   const liftHighlightRef = useRef<Graphics | null>(null);
   const badgeHighlightRef = useRef<Graphics | null>(null);
 
-
   const [selectedAreaId, setSelectedAreaId] = useState(() => resolveActiveResort(initialAreaId).id);
   const activeArea = useMemo(() => resolveActiveResort(selectedAreaId), [selectedAreaId]);
   const manifest = activeArea.manifest;
@@ -80,7 +91,8 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   const liftVisibleRef = useRef(true);
   const [pisteVisible, setPisteVisible] = useState(true);
   const pisteVisibleRef = useRef(true);
-  const [pisteFilter, setPisteFilter] = useState<Record<PisteDifficulty, boolean>>(DEFAULT_PISTE_FILTER);
+  const [pisteFilter, setPisteFilter] =
+    useState<Record<PisteDifficulty, boolean>>(DEFAULT_PISTE_FILTER);
   const pisteFilterRef = useRef<Record<PisteDifficulty, boolean>>(DEFAULT_PISTE_FILTER);
   const pisteLinesByDiffRef = useRef<Record<PisteDifficulty, Container> | null>(null);
   const pisteMarkersByDiffRef = useRef<Record<PisteDifficulty, Container> | null>(null);
@@ -101,7 +113,9 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   const [sportFunVisible, setSportFunVisible] = useState(true);
   const sportFunVisibleRef = useRef(true);
 
-  const [selectedItem, setSelectedItem] = useState<Piste | Lift | GastronomySpot | Webcam | InfrastructurePoi | SportFunPoi | null>(null);
+  const [selectedItem, setSelectedItem] = useState<
+    Piste | Lift | GastronomySpot | Webcam | InfrastructurePoi | SportFunPoi | null
+  >(null);
   const [debugMode, setDebugMode] = useState<false | "normal">(() => {
     if (typeof window === "undefined") return false;
     const saved = localStorage.getItem("alpnav_debug_mode");
@@ -115,23 +129,47 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   const minScaleRef = useRef(0.05);
 
   // GPS location
-  type AnchorPoint = { id: string; name: string; type: string; geo: { lat: number; lng: number }; panorama: { x: number; y: number }; snapRadius: number };
+  type AnchorPoint = {
+    id: string;
+    name: string;
+    type: string;
+    geo: { lat: number; lng: number };
+    panorama: { x: number; y: number };
+    snapRadius: number;
+  };
   const [gpsActive, setGpsActive] = useState(false);
-  const [gpsStatus, setGpsStatus] = useState<"idle" | "requesting" | "active" | "denied" | "unavailable" | "error">("idle");
+  const [gpsStatus, setGpsStatus] = useState<
+    "idle" | "requesting" | "active" | "denied" | "unavailable" | "error"
+  >("idle");
   const [gpsMatch, setGpsMatch] = useState<AnchorPoint | null>(null);
-  const [gpsPos, setGpsPos] = useState<{ lat: number; lng: number; dist: number | null } | null>(null);
+  const [gpsPos, setGpsPos] = useState<{ lat: number; lng: number; dist: number | null } | null>(
+    null,
+  );
   const gpsAnchorsRef = useRef<AnchorPoint[]>([]);
   const gpsDotRef = useRef<Graphics | null>(null);
   const gpsWatchRef = useRef<number | null>(null);
 
   // Debug: anchor point testing
-  const [debugAnchors, setDebugAnchors] = useState<{ id: string; name: string; type: string; geo: { lat: number; lng: number }; panorama: { x: number; y: number } }[]>([]);
+  const [debugAnchors, setDebugAnchors] = useState<
+    {
+      id: string;
+      name: string;
+      type: string;
+      geo: { lat: number; lng: number };
+      panorama: { x: number; y: number };
+    }[]
+  >([]);
   const [debugSelectedAnchor, setDebugSelectedAnchor] = useState<string>("");
   const debugDotRef = useRef<Graphics | null>(null);
 
   // Debug panel drag
   const [debugPanelPos, setDebugPanelPos] = useState({ x: 16, y: -1 }); // x from left, y: -1 means "bottom-anchored"
-  const debugDragRef = useRef<{ startX: number; startY: number; startPosX: number; startPosY: number } | null>(null);
+  const debugDragRef = useRef<{
+    startX: number;
+    startY: number;
+    startPosX: number;
+    startPosY: number;
+  } | null>(null);
   const debugPanelRef = useRef<HTMLDivElement | null>(null);
 
   const [loadedLevelCount, setLoadedLevelCount] = useState(0);
@@ -148,7 +186,12 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     return clamp(window.devicePixelRatio || 1, 1, 3);
   }, []);
   const levelTiles = useMemo(() => {
-    return new Map(manifest.levels.map((level) => [level.remoteZoom, createTileDescriptors(manifest, level, maxLevel)]));
+    return new Map(
+      manifest.levels.map((level) => [
+        level.remoteZoom,
+        createTileDescriptors(manifest, level, maxLevel),
+      ]),
+    );
   }, [manifest, maxLevel]);
 
   useEffect(() => {
@@ -222,7 +265,12 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         return;
       }
 
-      const minScale = computeMinScale(host.clientWidth, host.clientHeight, maxLevel.width, maxLevel.height);
+      const minScale = computeMinScale(
+        host.clientWidth,
+        host.clientHeight,
+        maxLevel.width,
+        maxLevel.height,
+      );
       minScaleRef.current = minScale;
 
       viewport.resize(host.clientWidth, host.clientHeight, maxLevel.width, maxLevel.height);
@@ -274,7 +322,11 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         passiveWheel: false,
       });
 
-      viewport.drag().pinch().wheel({ smooth: 6, trackpadPinch: true }).decelerate({ friction: 0.95, minSpeed: 0.01 });
+      viewport
+        .drag()
+        .pinch()
+        .wheel({ smooth: 6, trackpadPinch: true })
+        .decelerate({ friction: 0.95, minSpeed: 0.01 });
       viewport.on("drag-start", () => {
         hasInteractedRef.current = true;
       });
@@ -406,7 +458,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
       const linesByDiff = {} as Record<PisteDifficulty, Container>;
       const markersByDiff = {} as Record<PisteDifficulty, Container>;
       for (const diff of DIFFICULTIES) {
-        const filtered = overlayData.pistes.filter(p => p.difficulty === diff);
+        const filtered = overlayData.pistes.filter((p) => p.difficulty === diff);
 
         const lineSub = new Container();
         drawPisteOverlay(lineSub, filtered, activeArea.visualScale);
@@ -423,7 +475,11 @@ export function MapShell({ initialAreaId }: MapShellProps) {
 
       const gastronomyContainer = new Container();
       gastronomyContainer.label = "overlay-gastronomy";
-      drawGastronomyMarkerOverlay(gastronomyContainer, overlayData.gastronomy, activeArea.visualScale);
+      drawGastronomyMarkerOverlay(
+        gastronomyContainer,
+        overlayData.gastronomy,
+        activeArea.visualScale,
+      );
       viewport.addChild(gastronomyContainer);
       gastronomyOverlayRef.current = gastronomyContainer;
 
@@ -435,7 +491,11 @@ export function MapShell({ initialAreaId }: MapShellProps) {
 
       const infrastructureContainer = new Container();
       infrastructureContainer.label = "overlay-infrastructure";
-      drawInfrastructureOverlay(infrastructureContainer, overlayData.infrastructure, activeArea.visualScale);
+      drawInfrastructureOverlay(
+        infrastructureContainer,
+        overlayData.infrastructure,
+        activeArea.visualScale,
+      );
       viewport.addChild(infrastructureContainer);
       infrastructureOverlayRef.current = infrastructureContainer;
 
@@ -481,7 +541,8 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         g.clear();
         if (!debugModeRef.current) return;
 
-        let activeZoom = -1, highestAlpha = -1;
+        let activeZoom = -1,
+          highestAlpha = -1;
         for (const [zoom, container] of levelContainers) {
           if (container.alpha > highestAlpha) {
             highestAlpha = container.alpha;
@@ -490,7 +551,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         }
         if (activeZoom === -1) return;
 
-        const level = manifest.levels.find(l => l.remoteZoom === activeZoom);
+        const level = manifest.levels.find((l) => l.remoteZoom === activeZoom);
         if (!level) return;
 
         const scale = maxLevel.width / level.width;
@@ -577,7 +638,10 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         labelTiers[3].visible = scale >= labelTierScales[3];
       };
 
-      viewport.on("moved", () => { syncLabelTiers(); redrawDebug(); });
+      viewport.on("moved", () => {
+        syncLabelTiers();
+        redrawDebug();
+      });
       syncLabelTiers();
 
       viewport.on("clicked", ({ world }: { world: { x: number; y: number } }) => {
@@ -595,14 +659,15 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         const data = overlayDataRef.current;
         if (!data) return;
         const activePistes = pisteVisibleRef.current
-          ? data.pistes.filter(p => pisteFilterRef.current[p.difficulty])
+          ? data.pistes.filter((p) => pisteFilterRef.current[p.difficulty])
           : [];
         const activeGastronomy = gastronomyVisibleRef.current ? data.gastronomy : [];
         const activeWebcams = webcamVisibleRef.current ? data.webcams : [];
         const activeInfrastructure = infrastructureVisibleRef.current ? data.infrastructure : [];
         const activeSportFun = sportFunVisibleRef.current ? data.sportFun : [];
         const hit = hitTestOverlays(
-          world.x, world.y,
+          world.x,
+          world.y,
           activePistes,
           liftVisibleRef.current ? data.lifts : [],
           activeGastronomy,
@@ -610,7 +675,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           activeInfrastructure,
           activeSportFun,
           20, // default threshold
-          activeArea.visualScale
+          activeArea.visualScale,
         );
         setSelectedItem(hit);
       });
@@ -691,7 +756,15 @@ export function MapShell({ initialAreaId }: MapShellProps) {
 
       host.replaceChildren();
     };
-  }, [activeArea, levelTiles, manifest.levels, manifest.tileSize, maxLevel.height, maxLevel.width, maxScale]);
+  }, [
+    activeArea,
+    levelTiles,
+    manifest.levels,
+    manifest.tileSize,
+    maxLevel.height,
+    maxLevel.width,
+    maxScale,
+  ]);
 
   useEffect(() => {
     debugModeRef.current = debugMode;
@@ -706,7 +779,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   useEffect(() => {
     if (!debugMode) return;
     fetch(`/resorts/${activeArea.id}/overlays/anchor-points.json`)
-      .then((r) => r.ok ? r.json() : [])
+      .then((r) => (r.ok ? r.json() : []))
       .then((data) => setDebugAnchors(Array.isArray(data) ? data : []))
       .catch(() => setDebugAnchors([]));
   }, [debugMode, activeArea.id]);
@@ -745,9 +818,13 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   // Load anchors for GPS snapping
   useEffect(() => {
     fetch(`/resorts/${activeArea.id}/overlays/anchor-points.json`)
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => { gpsAnchorsRef.current = Array.isArray(data) ? data : []; })
-      .catch(() => { gpsAnchorsRef.current = []; });
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        gpsAnchorsRef.current = Array.isArray(data) ? data : [];
+      })
+      .catch(() => {
+        gpsAnchorsRef.current = [];
+      });
   }, [activeArea.id]);
 
   // GPS watch position
@@ -776,7 +853,11 @@ export function MapShell({ initialAreaId }: MapShellProps) {
       const R = 6371000;
       const dLat = ((lat2 - lat1) * Math.PI) / 180;
       const dLng = ((lng2 - lng1) * Math.PI) / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLng / 2) ** 2;
       return 2 * R * Math.asin(Math.sqrt(a));
     };
 
@@ -854,18 +935,47 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     const lg = liftHighlightRef.current;
     const bh = badgeHighlightRef.current;
     if (!pg || !lg) return;
-    const isInfra    = selectedItem !== null && "category" in selectedItem;
-    const isGastro   = selectedItem !== null && "position" in selectedItem && !("streamUrl" in selectedItem) && !("category" in selectedItem) && !("sportCategory" in selectedItem);
-    const isWebcam   = selectedItem !== null && "streamUrl" in selectedItem;
+    const isInfra = selectedItem !== null && "category" in selectedItem;
+    const isGastro =
+      selectedItem !== null &&
+      "position" in selectedItem &&
+      !("streamUrl" in selectedItem) &&
+      !("category" in selectedItem) &&
+      !("sportCategory" in selectedItem);
+    const isWebcam = selectedItem !== null && "streamUrl" in selectedItem;
     const isSportFun = !!selectedItem && "sportCategory" in selectedItem;
-    if (!isInfra && !isGastro && !isWebcam && !isSportFun && selectedItem && "difficulty" in selectedItem) {
+    if (
+      !isInfra &&
+      !isGastro &&
+      !isWebcam &&
+      !isSportFun &&
+      selectedItem &&
+      "difficulty" in selectedItem
+    ) {
       drawPisteHighlight(pg, selectedItem, activeArea.visualScale);
       drawLiftHighlight(lg, null, activeArea.visualScale);
     } else {
       drawPisteHighlight(pg, null, activeArea.visualScale);
-      drawLiftHighlight(lg, (isInfra || isGastro || isWebcam || isSportFun) ? null : selectedItem as Lift | null, activeArea.visualScale);
+      drawLiftHighlight(
+        lg,
+        isInfra || isGastro || isWebcam || isSportFun ? null : (selectedItem as Lift | null),
+        activeArea.visualScale,
+      );
     }
-    if (bh) drawBadgeHighlight(bh, isSportFun ? selectedItem as SportFunPoi : isWebcam ? selectedItem as Webcam : isInfra ? selectedItem as InfrastructurePoi : isGastro ? selectedItem as GastronomySpot : selectedItem as Piste | Lift | null, activeArea.visualScale);
+    if (bh)
+      drawBadgeHighlight(
+        bh,
+        isSportFun
+          ? (selectedItem as SportFunPoi)
+          : isWebcam
+            ? (selectedItem as Webcam)
+            : isInfra
+              ? (selectedItem as InfrastructurePoi)
+              : isGastro
+                ? (selectedItem as GastronomySpot)
+                : (selectedItem as Piste | Lift | null),
+        activeArea.visualScale,
+      );
   }, [selectedItem]);
 
   const isLoading = loadedLevelCount < manifest.levels.length;
@@ -886,7 +996,8 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     pisteFilterRef.current = next;
 
     const enabled = next[diff];
-    if (pisteLinesByDiffRef.current) pisteLinesByDiffRef.current[diff].alpha = enabled ? 1 : HIDDEN_ALPHA;
+    if (pisteLinesByDiffRef.current)
+      pisteLinesByDiffRef.current[diff].alpha = enabled ? 1 : HIDDEN_ALPHA;
     if (pisteMarkersByDiffRef.current) pisteMarkersByDiffRef.current[diff].visible = enabled;
 
     // If turning a filter on while the master switch is off, restore the parent
@@ -898,21 +1009,25 @@ export function MapShell({ initialAreaId }: MapShellProps) {
       if (pisteMarkerRef.current) pisteMarkerRef.current.visible = true;
       for (const d of DIFFICULTIES) {
         if (d === diff) continue;
-        if (pisteLinesByDiffRef.current) pisteLinesByDiffRef.current[d].alpha = next[d] ? 1 : HIDDEN_ALPHA;
+        if (pisteLinesByDiffRef.current)
+          pisteLinesByDiffRef.current[d].alpha = next[d] ? 1 : HIDDEN_ALPHA;
         if (pisteMarkersByDiffRef.current) pisteMarkersByDiffRef.current[d].visible = next[d];
       }
     }
   };
 
   const toggleAllPistes = () => {
-    const allOn = pisteVisibleRef.current && DIFFICULTIES.every(d => pisteFilterRef.current[d]);
+    const allOn = pisteVisibleRef.current && DIFFICULTIES.every((d) => pisteFilterRef.current[d]);
     const turnOn = !allOn;
     setPisteVisible(turnOn);
     pisteVisibleRef.current = turnOn;
     if (pisteOverlayRef.current) pisteOverlayRef.current.alpha = turnOn ? 1 : HIDDEN_ALPHA;
     if (pisteMarkerRef.current) pisteMarkerRef.current.visible = turnOn;
 
-    const next = { easy: turnOn, medium: turnOn, difficult: turnOn, unknown: turnOn } as Record<PisteDifficulty, boolean>;
+    const next = { easy: turnOn, medium: turnOn, difficult: turnOn, unknown: turnOn } as Record<
+      PisteDifficulty,
+      boolean
+    >;
     setPisteFilter(next);
     pisteFilterRef.current = next;
     for (const diff of DIFFICULTIES) {
@@ -927,8 +1042,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     const next = !gastronomyVisible;
     setGastronomyVisible(next);
     gastronomyVisibleRef.current = next;
-    if (gastronomyOverlayRef.current)
-      gastronomyOverlayRef.current.alpha = next ? 1 : HIDDEN_ALPHA;
+    if (gastronomyOverlayRef.current) gastronomyOverlayRef.current.alpha = next ? 1 : HIDDEN_ALPHA;
   };
 
   const toggleInfrastructure = () => {
@@ -950,11 +1064,11 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     const next = !webcamVisible;
     setWebcamVisible(next);
     webcamVisibleRef.current = next;
-    if (webcamOverlayRef.current)
-      webcamOverlayRef.current.alpha = next ? 1 : HIDDEN_ALPHA;
+    if (webcamOverlayRef.current) webcamOverlayRef.current.alpha = next ? 1 : HIDDEN_ALPHA;
   };
 
-  const toggleDebug = () => setDebugMode((currentMode) => (currentMode === false ? "normal" : false));
+  const toggleDebug = () =>
+    setDebugMode((currentMode) => (currentMode === false ? "normal" : false));
 
   const handleRefreshStatus = async () => {
     const data = overlayDataRef.current;
@@ -976,7 +1090,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     // Redraw piste overlays per difficulty
     if (pisteLinesByDiffRef.current && pisteMarkersByDiffRef.current) {
       for (const diff of DIFFICULTIES) {
-        const filtered = data.pistes.filter(p => p.difficulty === diff);
+        const filtered = data.pistes.filter((p) => p.difficulty === diff);
         const lineSub = pisteLinesByDiffRef.current[diff];
         lineSub.removeChildren();
         drawPisteOverlay(lineSub, filtered, activeArea.visualScale);
@@ -1055,7 +1169,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           <LegendPanel open={legendOpen} />
           <button
             onClick={() => {
-              setLegendOpen(o => !o);
+              setLegendOpen((o) => !o);
               setFilterPanelOpen(false);
               if (controlsExpandedRef.current) {
                 setControlsDismissing(true);
@@ -1069,7 +1183,15 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
-              <line x1="8" y1="7" x2="8" y2="11.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <line
+                x1="8"
+                y1="7"
+                x2="8"
+                y2="11.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
               <circle cx="8" cy="4.5" r="0.85" fill="currentColor" />
             </svg>
           </button>
@@ -1082,10 +1204,42 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           aria-label="Toggle debug overlay"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <rect x="0.5" y="0.5" width="6" height="6" rx="0.75" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="9.5" y="0.5" width="6" height="6" rx="0.75" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="0.5" y="9.5" width="6" height="6" rx="0.75" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="9.5" y="9.5" width="6" height="6" rx="0.75" stroke="currentColor" strokeWidth="1.5" />
+            <rect
+              x="0.5"
+              y="0.5"
+              width="6"
+              height="6"
+              rx="0.75"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <rect
+              x="9.5"
+              y="0.5"
+              width="6"
+              height="6"
+              rx="0.75"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <rect
+              x="0.5"
+              y="9.5"
+              width="6"
+              height="6"
+              rx="0.75"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <rect
+              x="9.5"
+              y="9.5"
+              width="6"
+              height="6"
+              rx="0.75"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
           </svg>
         </button>
 
@@ -1104,14 +1258,21 @@ export function MapShell({ initialAreaId }: MapShellProps) {
                     const R = 6371000;
                     const dLat = ((lat2 - lat1) * Math.PI) / 180;
                     const dLng = ((lng2 - lng1) * Math.PI) / 180;
-                    const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+                    const a =
+                      Math.sin(dLat / 2) ** 2 +
+                      Math.cos((lat1 * Math.PI) / 180) *
+                        Math.cos((lat2 * Math.PI) / 180) *
+                        Math.sin(dLng / 2) ** 2;
                     return 2 * R * Math.asin(Math.sqrt(a));
                   };
                   let best: typeof gpsMatch = null;
                   let bestDist = Infinity;
                   for (const anchor of gpsAnchorsRef.current) {
                     const d = hav(lat, lng, anchor.geo.lat, anchor.geo.lng);
-                    if (d <= anchor.snapRadius && d < bestDist) { bestDist = d; best = anchor; }
+                    if (d <= anchor.snapRadius && d < bestDist) {
+                      bestDist = d;
+                      best = anchor;
+                    }
                   }
                   const finalDist = best ? hav(lat, lng, best.geo.lat, best.geo.lng) : null;
                   setGpsPos({ lat, lng, dist: finalDist });
@@ -1120,7 +1281,9 @@ export function MapShell({ initialAreaId }: MapShellProps) {
                     viewportRef.current.moveCenter(best.panorama.x, best.panorama.y);
                   }
                 },
-                () => { setGpsStatus("active"); },
+                () => {
+                  setGpsStatus("active");
+                },
                 { enableHighAccuracy: true, timeout: 5000 },
               );
             } else {
@@ -1155,10 +1318,42 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.5" />
             <circle cx="8" cy="8" r="1" fill="currentColor" />
-            <line x1="8" y1="0.5" x2="8" y2="3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="8" y1="13" x2="8" y2="15.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="0.5" y1="8" x2="3" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="13" y1="8" x2="15.5" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <line
+              x1="8"
+              y1="0.5"
+              x2="8"
+              y2="3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="8"
+              y1="13"
+              x2="8"
+              y2="15.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="0.5"
+              y1="8"
+              x2="3"
+              y2="8"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="13"
+              y1="8"
+              x2="15.5"
+              y2="8"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
           </svg>
         </button>
 
@@ -1172,7 +1367,10 @@ export function MapShell({ initialAreaId }: MapShellProps) {
           layout
           className={`pointer-events-auto rounded-[22px] border border-white/[0.09] bg-[#07111f]/68 p-1.5 shadow-[0_8px_36px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md${controlsExpanded && !controlsDismissing ? "" : " overflow-hidden"}`}
           transition={{ layout: { duration: 0.3, ease: [0.32, 0.72, 0, 1] } }}
-          onLayoutAnimationComplete={() => { if (!controlsDismissing) return; setControlsDismissing(false); }}
+          onLayoutAnimationComplete={() => {
+            if (!controlsDismissing) return;
+            setControlsDismissing(false);
+          }}
         >
           {!controlsExpanded ? (
             <button
@@ -1184,32 +1382,66 @@ export function MapShell({ initialAreaId }: MapShellProps) {
               }}
               aria-expanded={controlsExpanded}
               aria-label="Map layer controls"
-              onContextMenu={e => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
               className={`touch-none select-none flex flex-col items-center gap-1 rounded-[14px] px-4 py-2 text-ivory/70 hover:bg-white/[0.07] hover:text-ivory transition-opacity duration-150${controlsDismissing ? " opacity-0" : " opacity-100"}`}
             >
               <LayersIcon />
               <DifficultyDots pisteVisible={pisteVisible} pisteFilter={pisteFilter} />
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-current">Layers</span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-current">
+                Layers
+              </span>
             </button>
           ) : (
             <div className="grid grid-cols-3 gap-1">
-              <MapControlButton icon={<LiftIcon />} label="Lifts" active={liftVisible} onClick={toggleLifts} />
+              <MapControlButton
+                icon={<LiftIcon />}
+                label="Lifts"
+                active={liftVisible}
+                onClick={toggleLifts}
+              />
               <div className="relative">
-                <DifficultyFilterPanel filter={pisteFilter} open={filterPanelOpen} onToggle={toggleDifficultyFilter} onToggleAll={toggleAllPistes} />
+                <DifficultyFilterPanel
+                  filter={pisteFilter}
+                  open={filterPanelOpen}
+                  onToggle={toggleDifficultyFilter}
+                  onToggleAll={toggleAllPistes}
+                />
                 <button
-                  onClick={() => setFilterPanelOpen(o => !o)}
-                  onContextMenu={e => e.preventDefault()}
+                  onClick={() => setFilterPanelOpen((o) => !o)}
+                  onContextMenu={(e) => e.preventDefault()}
                   className={`touch-none select-none flex w-full flex-col items-center gap-1 rounded-[16px] px-5 py-2.5 ${pisteVisible || filterPanelOpen ? "bg-white/[0.11] text-ivory" : "text-ivory/40 hover:bg-white/[0.07] hover:text-ivory/70"}`}
                 >
                   <SlopeIcon />
                   <DifficultyDots pisteVisible={pisteVisible} pisteFilter={pisteFilter} />
-                  <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-current">Slopes</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-current">
+                    Slopes
+                  </span>
                 </button>
               </div>
-              <MapControlButton icon={<GastronomyMapIcon />} label="Food" active={gastronomyVisible} onClick={toggleGastronomy} />
-              <MapControlButton icon={<WebcamMapIcon />} label="Webcams" active={webcamVisible} onClick={toggleWebcam} />
-              <MapControlButton icon={<InfrastructureMapIcon />} label="Info" active={infrastructureVisible} onClick={toggleInfrastructure} />
-              <MapControlButton icon={<SportFunMapIcon />} label="Sport" active={sportFunVisible} onClick={toggleSportFun} />
+              <MapControlButton
+                icon={<GastronomyMapIcon />}
+                label="Food"
+                active={gastronomyVisible}
+                onClick={toggleGastronomy}
+              />
+              <MapControlButton
+                icon={<WebcamMapIcon />}
+                label="Webcams"
+                active={webcamVisible}
+                onClick={toggleWebcam}
+              />
+              <MapControlButton
+                icon={<InfrastructureMapIcon />}
+                label="Info"
+                active={infrastructureVisible}
+                onClick={toggleInfrastructure}
+              />
+              <MapControlButton
+                icon={<SportFunMapIcon />}
+                label="Sport"
+                active={sportFunVisible}
+                onClick={toggleSportFun}
+              />
             </div>
           )}
         </motion.div>
@@ -1221,9 +1453,10 @@ export function MapShell({ initialAreaId }: MapShellProps) {
         <div
           ref={debugPanelRef}
           className="absolute z-50 rounded bg-black/70 p-2 font-mono text-xs text-white space-y-1.5 w-64 pointer-events-auto"
-          style={debugPanelPos.y === -1
-            ? { left: debugPanelPos.x, bottom: 16 }
-            : { left: debugPanelPos.x, top: debugPanelPos.y }
+          style={
+            debugPanelPos.y === -1
+              ? { left: debugPanelPos.x, bottom: 16 }
+              : { left: debugPanelPos.x, top: debugPanelPos.y }
           }
         >
           <div
@@ -1250,7 +1483,9 @@ export function MapShell({ initialAreaId }: MapShellProps) {
                 y: drag.startPosY + dy,
               });
             }}
-            onPointerUp={() => { debugDragRef.current = null; }}
+            onPointerUp={() => {
+              debugDragRef.current = null;
+            }}
           >
             <span className="text-[9px] uppercase tracking-widest text-white/50">Debug</span>
             <div className="flex gap-1">
@@ -1271,7 +1506,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
                 min="0"
                 max="1"
                 step="0.001"
-                // eslint-disable-next-line react-hooks/refs
+                // oxlint-disable-next-line react/refs
                 value={(() => {
                   const logMin = Math.log(minScaleRef.current);
                   const logMax = Math.log(maxScale);
@@ -1283,9 +1518,15 @@ export function MapShell({ initialAreaId }: MapShellProps) {
               />
               <div className="space-y-0.5 pointer-events-none">
                 <div>scale: {debugStats.scale.toFixed(4)}</div>
-                <div>level: z{debugStats.activeLevel} ({debugStats.blendPct.toFixed(0)}%)</div>
-                <div>center: {debugStats.worldCenterX}, {debugStats.worldCenterY}</div>
-                <div>loaded: {debugStats.loadedCount}/{debugStats.totalCount}</div>
+                <div>
+                  level: z{debugStats.activeLevel} ({debugStats.blendPct.toFixed(0)}%)
+                </div>
+                <div>
+                  center: {debugStats.worldCenterX}, {debugStats.worldCenterY}
+                </div>
+                <div>
+                  loaded: {debugStats.loadedCount}/{debugStats.totalCount}
+                </div>
               </div>
             </>
           )}
@@ -1296,7 +1537,9 @@ export function MapShell({ initialAreaId }: MapShellProps) {
             <div className="text-[10px] text-white/70">status: {gpsStatus}</div>
             {gpsPos && (
               <>
-                <div className="text-[10px] text-white/70">pos: {gpsPos.lat.toFixed(6)}, {gpsPos.lng.toFixed(6)}</div>
+                <div className="text-[10px] text-white/70">
+                  pos: {gpsPos.lat.toFixed(6)}, {gpsPos.lng.toFixed(6)}
+                </div>
                 <div className="text-[10px] text-white/70">
                   match: {gpsMatch ? `${gpsMatch.name} (${gpsPos.dist?.toFixed(0)}m)` : "none"}
                 </div>
@@ -1306,59 +1549,74 @@ export function MapShell({ initialAreaId }: MapShellProps) {
 
           {/* Anchor point tester */}
           <div className="border-t border-white/10 pt-1.5 space-y-1">
-            <div className="text-[9px] uppercase tracking-widest text-white/40">Anchor Test ({debugAnchors.length})</div>
+            <div className="text-[9px] uppercase tracking-widest text-white/40">
+              Anchor Test ({debugAnchors.length})
+            </div>
             {debugAnchors.length === 0 ? (
-              <div className="text-[10px] text-white/30">no anchor-points.json for {activeArea.id}</div>
+              <div className="text-[10px] text-white/30">
+                no anchor-points.json for {activeArea.id}
+              </div>
             ) : (
               <></>
             )}
             {debugAnchors.length > 0 && (
               <>
-              <select
-                value={debugSelectedAnchor}
-                onChange={(e) => setDebugSelectedAnchor(e.target.value)}
-                className="w-full rounded bg-white/10 px-1.5 py-1 text-[10px] text-white outline-none focus:bg-white/15"
-              >
-                <option value="" className="bg-[#111]">select anchor...</option>
-                {debugAnchors.map((a) => (
-                  <option key={a.id} value={a.id} className="bg-[#111]">[{a.type}] {a.name}</option>
-                ))}
-              </select>
-              {(() => {
-                const a = debugAnchors.find((x) => x.id === debugSelectedAnchor);
-                if (!a) return null;
-                return (
-                  <div className="space-y-0.5">
-                    <div className="text-[10px] text-white/70">{a.geo.lat.toFixed(6)}, {a.geo.lng.toFixed(6)}</div>
-                    <a
-                      href={`https://www.openstreetmap.org/#map=19/${a.geo.lat}/${a.geo.lng}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[10px] text-blue-400 hover:text-blue-300 underline"
-                    >
-                      view on OSM
-                    </a>
-                    <div className="text-[10px] text-white/40">pano: {a.panorama.x.toFixed(0)}, {a.panorama.y.toFixed(0)}</div>
-                  </div>
-                );
-              })()}
-            </>
+                <select
+                  value={debugSelectedAnchor}
+                  onChange={(e) => setDebugSelectedAnchor(e.target.value)}
+                  className="w-full rounded bg-white/10 px-1.5 py-1 text-[10px] text-white outline-none focus:bg-white/15"
+                >
+                  <option value="" className="bg-[#111]">
+                    select anchor...
+                  </option>
+                  {debugAnchors.map((a) => (
+                    <option key={a.id} value={a.id} className="bg-[#111]">
+                      [{a.type}] {a.name}
+                    </option>
+                  ))}
+                </select>
+                {(() => {
+                  const a = debugAnchors.find((x) => x.id === debugSelectedAnchor);
+                  if (!a) return null;
+                  return (
+                    <div className="space-y-0.5">
+                      <div className="text-[10px] text-white/70">
+                        {a.geo.lat.toFixed(6)}, {a.geo.lng.toFixed(6)}
+                      </div>
+                      <a
+                        href={`https://www.openstreetmap.org/#map=19/${a.geo.lat}/${a.geo.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] text-blue-400 hover:text-blue-300 underline"
+                      >
+                        view on OSM
+                      </a>
+                      <div className="text-[10px] text-white/40">
+                        pano: {a.panorama.x.toFixed(0)}, {a.panorama.y.toFixed(0)}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </>
             )}
           </div>
-
         </div>
       )}
 
       {loadError && (
         <div className="pointer-events-none absolute inset-x-4 top-16 z-30 rounded-[18px] border border-red-300/30 bg-red-950/85 px-4 py-3 text-sm text-red-50 shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-md">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-red-200/80">Area load failed</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-red-200/80">
+            Area load failed
+          </p>
           {process.env.NODE_ENV !== "production" ? (
             <>
               <p className="mt-1 break-words text-red-50/95">{loadError}</p>
               <p className="mt-2 text-xs text-red-100/70">Active area: {activeArea.id}</p>
             </>
           ) : (
-            <p className="mt-1 text-red-50/95">Unable to load this area. Please refresh and try again.</p>
+            <p className="mt-1 text-red-50/95">
+              Unable to load this area. Please refresh and try again.
+            </p>
           )}
         </div>
       )}
@@ -1375,10 +1633,16 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   );
 }
 
-function DifficultyDots({ pisteVisible, pisteFilter }: { pisteVisible: boolean; pisteFilter: Record<string, boolean> }) {
+function DifficultyDots({
+  pisteVisible,
+  pisteFilter,
+}: {
+  pisteVisible: boolean;
+  pisteFilter: Record<string, boolean>;
+}) {
   return (
     <div className="flex gap-[3px] items-center h-[5px]">
-      {DIFFICULTIES.map(diff => (
+      {DIFFICULTIES.map((diff) => (
         <span
           key={diff}
           className="w-[5px] h-[5px] rounded-full"
@@ -1392,8 +1656,18 @@ function DifficultyDots({ pisteVisible, pisteFilter }: { pisteVisible: boolean; 
   );
 }
 
-function MapControlButton({ icon, label, active, onClick, onPointerDown, onPointerUp, onPointerLeave }: {
-  icon: React.ReactNode; label: string; active: boolean;
+function MapControlButton({
+  icon,
+  label,
+  active,
+  onClick,
+  onPointerDown,
+  onPointerUp,
+  onPointerLeave,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  active: boolean;
   onClick?: () => void;
   onPointerDown?: () => void;
   onPointerUp?: () => void;
@@ -1405,7 +1679,7 @@ function MapControlButton({ icon, label, active, onClick, onPointerDown, onPoint
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerLeave}
-      onContextMenu={e => e.preventDefault()}
+      onContextMenu={(e) => e.preventDefault()}
       className={`touch-none select-none flex w-full flex-col items-center gap-1.5 rounded-[16px] px-5 py-2.5 ${active ? "bg-white/[0.11] text-ivory" : "text-ivory/40 hover:bg-white/[0.07] hover:text-ivory/70"}`}
     >
       {icon}
@@ -1415,19 +1689,30 @@ function MapControlButton({ icon, label, active, onClick, onPointerDown, onPoint
 }
 
 const DIFFICULTY_LABELS: Record<PisteDifficulty, string> = {
-  easy: "Easy", medium: "Med", difficult: "Hard", unknown: "Other"
+  easy: "Easy",
+  medium: "Med",
+  difficult: "Hard",
+  unknown: "Other",
 };
 const DIFFICULTY_CSS_COLORS: Record<PisteDifficulty, string> = {
-  easy: "#0069ea", medium: "#ff0000", difficult: "#444444", unknown: "#9e9e9e"
+  easy: "#0069ea",
+  medium: "#ff0000",
+  difficult: "#444444",
+  unknown: "#9e9e9e",
 };
 
-function DifficultyFilterPanel({ filter, open, onToggle, onToggleAll }: {
+function DifficultyFilterPanel({
+  filter,
+  open,
+  onToggle,
+  onToggleAll,
+}: {
   filter: Record<PisteDifficulty, boolean>;
   open: boolean;
   onToggle: (d: PisteDifficulty) => void;
   onToggleAll: () => void;
 }) {
-  const activeCount = DIFFICULTIES.filter(d => filter[d]).length;
+  const activeCount = DIFFICULTIES.filter((d) => filter[d]).length;
   const allOpacity = activeCount === DIFFICULTIES.length ? "opacity-100" : "opacity-30";
   const allBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -1436,7 +1721,10 @@ function DifficultyFilterPanel({ filter, open, onToggle, onToggleAll }: {
   }, [open]);
 
   return (
-    <div inert={!open || undefined} className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 flex gap-1 rounded-[18px] border border-white/[0.09] bg-[#07111f]/68 p-1.5 shadow-[0_8px_36px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-opacity duration-200 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
+    <div
+      inert={!open || undefined}
+      className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 flex gap-1 rounded-[18px] border border-white/[0.09] bg-[#07111f]/68 p-1.5 shadow-[0_8px_36px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-opacity duration-200 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
+    >
       <button
         ref={allBtnRef}
         onClick={onToggleAll}
@@ -1446,14 +1734,19 @@ function DifficultyFilterPanel({ filter, open, onToggle, onToggleAll }: {
         <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-ivory">All</span>
       </button>
       <div className="w-px self-stretch bg-white/[0.08] mx-0.5" />
-      {DIFFICULTIES.map(diff => (
+      {DIFFICULTIES.map((diff) => (
         <button
           key={diff}
           onClick={() => onToggle(diff)}
           className={`flex flex-col items-center gap-1 rounded-[12px] px-3 py-2 transition-[transform,opacity] active:scale-[0.96] ${filter[diff] ? "opacity-100" : "opacity-30"}`}
         >
-          <span className="w-4 h-4 rounded-full ring-1 ring-black" style={{ backgroundColor: DIFFICULTY_CSS_COLORS[diff] }} />
-          <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-ivory">{DIFFICULTY_LABELS[diff]}</span>
+          <span
+            className="w-4 h-4 rounded-full ring-1 ring-black"
+            style={{ backgroundColor: DIFFICULTY_CSS_COLORS[diff] }}
+          />
+          <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-ivory">
+            {DIFFICULTY_LABELS[diff]}
+          </span>
         </button>
       ))}
     </div>
@@ -1464,20 +1757,62 @@ function LiftIcon() {
   return (
     <svg width="22" height="20" viewBox="-14 -13 28 26" fill="none" aria-hidden="true">
       {/* Angled cable */}
-      <line x1="-13" y1="-5" x2="13" y2="-12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <line
+        x1="-13"
+        y1="-5"
+        x2="13"
+        y2="-12"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
       {/* Grip clamp */}
       <rect x="-3" y="-11" width="6" height="3" rx="1" fill="currentColor" />
       {/* V hangers */}
-      <line x1="-1.5" y1="-8" x2="-5" y2="-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="1.5" y1="-8" x2="5" y2="-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <line
+        x1="-1.5"
+        y1="-8"
+        x2="-5"
+        y2="-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="1.5"
+        y1="-8"
+        x2="5"
+        y2="-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       {/* Top deck */}
       <rect x="-8" y="-3" width="16" height="3" stroke="currentColor" strokeWidth="1.5" />
       {/* Cabin */}
       <rect x="-8" y="0" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
       {/* Left window */}
-      <rect x="-7" y="2" width="5" height="7" rx="1" stroke="currentColor" strokeWidth="1" strokeOpacity="0.6" />
+      <rect
+        x="-7"
+        y="2"
+        width="5"
+        height="7"
+        rx="1"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.6"
+      />
       {/* Right window */}
-      <rect x="2" y="2" width="5" height="7" rx="1" stroke="currentColor" strokeWidth="1" strokeOpacity="0.6" />
+      <rect
+        x="2"
+        y="2"
+        width="5"
+        height="7"
+        rx="1"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.6"
+      />
     </svg>
   );
 }
@@ -1486,7 +1821,14 @@ function SlopeIcon() {
   return (
     <svg width="20" height="18" viewBox="0 0 20 18" fill="none" aria-hidden="true">
       {/* mountain */}
-      <path d="M2 16 L10 3 L18 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.5" />
+      <path
+        d="M2 16 L10 3 L18 16"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeOpacity="0.5"
+      />
       {/* piste line */}
       <path d="M10 3 L14.5 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
@@ -1496,9 +1838,33 @@ function SlopeIcon() {
 function LayersIcon() {
   return (
     <svg width="22" height="20" viewBox="0 0 24 20" fill="none" aria-hidden="true">
-      <line x1="3" y1="4" x2="21" y2="4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="3" y1="16" x2="21" y2="16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <line
+        x1="3"
+        y1="4"
+        x2="21"
+        y2="4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="3"
+        y1="10"
+        x2="21"
+        y2="10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="3"
+        y1="16"
+        x2="21"
+        y2="16"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       <circle cx="8" cy="4" r="2.5" fill="#07111f" stroke="currentColor" strokeWidth="1.5" />
       <circle cx="16" cy="10" r="2.5" fill="#07111f" stroke="currentColor" strokeWidth="1.5" />
       <circle cx="11" cy="16" r="2.5" fill="#07111f" stroke="currentColor" strokeWidth="1.5" />
@@ -1508,16 +1874,25 @@ function LayersIcon() {
 
 function LegendPanel({ open }: { open: boolean }) {
   return (
-    <div className={`select-none absolute right-0 top-full z-20 mt-2 w-[220px] rounded-[18px] border border-white/[0.09] bg-[#07111f]/85 p-4 shadow-[0_8px_36px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-opacity duration-200 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
+    <div
+      className={`select-none absolute right-0 top-full z-20 mt-2 w-[220px] rounded-[18px] border border-white/[0.09] bg-[#07111f]/85 p-4 shadow-[0_8px_36px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-opacity duration-200 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
+    >
       {/* Slopes */}
       <p className="text-[9px] font-mono uppercase tracking-[0.15em] text-ivory/40 mb-2">Slopes</p>
-      {([
-        { color: "#0069ea", letter: "B", label: "Easy" },
-        { color: "#ff0000", letter: "R", label: "Medium" },
-        { color: "#444444", letter: "S", label: "Difficult" },
-      ] as const).map(({ color, letter, label }) => (
+      {(
+        [
+          { color: "#0069ea", letter: "B", label: "Easy" },
+          { color: "#ff0000", letter: "R", label: "Medium" },
+          { color: "#444444", letter: "S", label: "Difficult" },
+        ] as const
+      ).map(({ color, letter, label }) => (
         <div key={label} className="flex items-center gap-2.5 py-1">
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-bold text-white" style={{ backgroundColor: color }}>{letter}</span>
+          <span
+            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-bold text-white"
+            style={{ backgroundColor: color }}
+          >
+            {letter}
+          </span>
           <span className="text-[12px] text-ivory">{label}</span>
         </div>
       ))}
@@ -1529,14 +1904,56 @@ function LegendPanel({ open }: { open: boolean }) {
       <div className="flex items-center gap-2.5 py-1">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e]">
           <svg width="12" height="12" viewBox="-24 -24 48 48" fill="none" aria-hidden="true">
-            <line x1="-13" y1="-5" x2="13" y2="-12" stroke="white" strokeWidth="2" strokeLinecap="round" />
+            <line
+              x1="-13"
+              y1="-5"
+              x2="13"
+              y2="-12"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
             <rect x="-3" y="-11" width="6" height="3" rx="1" fill="white" />
-            <line x1="-1.5" y1="-8" x2="-5" y2="-3" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="1.5" y1="-8" x2="5" y2="-3" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+            <line
+              x1="-1.5"
+              y1="-8"
+              x2="-5"
+              y2="-3"
+              stroke="white"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="1.5"
+              y1="-8"
+              x2="5"
+              y2="-3"
+              stroke="white"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
             <rect x="-8" y="-3" width="16" height="3" stroke="white" strokeWidth="1.5" />
             <rect x="-8" y="0" width="16" height="12" rx="2" stroke="white" strokeWidth="1.5" />
-            <rect x="-7" y="2" width="5" height="7" rx="1" stroke="white" strokeWidth="1" strokeOpacity="0.6" />
-            <rect x="2" y="2" width="5" height="7" rx="1" stroke="white" strokeWidth="1" strokeOpacity="0.6" />
+            <rect
+              x="-7"
+              y="2"
+              width="5"
+              height="7"
+              rx="1"
+              stroke="white"
+              strokeWidth="1"
+              strokeOpacity="0.6"
+            />
+            <rect
+              x="2"
+              y="2"
+              width="5"
+              height="7"
+              rx="1"
+              stroke="white"
+              strokeWidth="1"
+              strokeOpacity="0.6"
+            />
           </svg>
         </span>
         <span className="text-[12px] text-ivory">Gondola</span>
@@ -1544,11 +1961,35 @@ function LegendPanel({ open }: { open: boolean }) {
       <div className="flex items-center gap-2.5 py-1">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e]">
           <svg width="12" height="12" viewBox="-24 -24 48 48" fill="none" aria-hidden="true">
-            <line x1="-13" y1="-8" x2="13" y2="-12" stroke="white" strokeWidth="2" strokeLinecap="round" />
+            <line
+              x1="-13"
+              y1="-8"
+              x2="13"
+              y2="-12"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
             <circle cx="0" cy="-10" r="3" fill="white" />
-            <line x1="0" y1="-7" x2="0" y2="0" stroke="white" strokeWidth="2" strokeLinecap="round" />
+            <line
+              x1="0"
+              y1="-7"
+              x2="0"
+              y2="0"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
             <rect x="-10" y="0" width="20" height="11" rx="2" stroke="white" strokeWidth="1.5" />
-            <line x1="1" y1="11" x2="6" y2="11" stroke="white" strokeWidth="2" strokeLinecap="round" />
+            <line
+              x1="1"
+              y1="11"
+              x2="6"
+              y2="11"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
           </svg>
         </span>
         <span className="text-[12px] text-ivory">Chairlift</span>
@@ -1556,10 +1997,34 @@ function LegendPanel({ open }: { open: boolean }) {
       <div className="flex items-center gap-2.5 py-1">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e]">
           <svg width="12" height="12" viewBox="-24 -24 48 48" fill="none" aria-hidden="true">
-            <line x1="-13" y1="-8" x2="13" y2="-14" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+            <line
+              x1="-13"
+              y1="-8"
+              x2="13"
+              y2="-14"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
             <circle cx="0" cy="-11" r="2.5" fill="white" />
-            <line x1="0" y1="-8.5" x2="0" y2="9" stroke="white" strokeWidth="2" strokeLinecap="round" />
-            <line x1="-6" y1="9" x2="6" y2="9" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+            <line
+              x1="0"
+              y1="-8.5"
+              x2="0"
+              y2="9"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="-6"
+              y1="9"
+              x2="6"
+              y2="9"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
           </svg>
         </span>
         <span className="text-[12px] text-ivory">Drag Lift</span>
@@ -1568,22 +2033,82 @@ function LegendPanel({ open }: { open: boolean }) {
       <div className="my-3 h-px bg-white/[0.07]" />
 
       {/* Food */}
-      <p className="text-[9px] font-mono uppercase tracking-[0.15em] text-ivory/40 mb-2">Food &amp; Drink</p>
-      {([
-        { color: "#e8a020", label: "Mountain Restaurant" },
-        { color: "#9b4dca", label: "Bar / Après-ski" },
-        { color: "#20a090", label: "Café" },
-      ] as const).map(({ color, label }) => (
+      <p className="text-[9px] font-mono uppercase tracking-[0.15em] text-ivory/40 mb-2">
+        Food &amp; Drink
+      </p>
+      {(
+        [
+          { color: "#e8a020", label: "Mountain Restaurant" },
+          { color: "#9b4dca", label: "Bar / Après-ski" },
+          { color: "#20a090", label: "Café" },
+        ] as const
+      ).map(({ color, label }) => (
         <div key={label} className="flex items-center gap-2.5 py-1">
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: color }}>
+          <span
+            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+            style={{ backgroundColor: color }}
+          >
             <svg width="10" height="10" viewBox="-8 -8 16 16" fill="none" aria-hidden="true">
-              <line x1="-3.5" y1="-7" x2="-3.5" y2="-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="-2" y1="-7" x2="-2" y2="-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="-0.5" y1="-7" x2="-0.5" y2="-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-              <path d="M-3.5,-3 Q-2,-1.5 -0.5,-3" stroke="white" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-              <line x1="-2" y1="-1.5" x2="-2" y2="7" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-              <path d="M2,-7 L3,-4 L2,-2.5" stroke="white" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="2" y1="-2.5" x2="2" y2="7" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
+              <line
+                x1="-3.5"
+                y1="-7"
+                x2="-3.5"
+                y2="-3"
+                stroke="white"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              <line
+                x1="-2"
+                y1="-7"
+                x2="-2"
+                y2="-3"
+                stroke="white"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              <line
+                x1="-0.5"
+                y1="-7"
+                x2="-0.5"
+                y2="-3"
+                stroke="white"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M-3.5,-3 Q-2,-1.5 -0.5,-3"
+                stroke="white"
+                strokeWidth="1.2"
+                fill="none"
+                strokeLinecap="round"
+              />
+              <line
+                x1="-2"
+                y1="-1.5"
+                x2="-2"
+                y2="7"
+                stroke="white"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M2,-7 L3,-4 L2,-2.5"
+                stroke="white"
+                strokeWidth="1.2"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <line
+                x1="2"
+                y1="-2.5"
+                x2="2"
+                y2="7"
+                stroke="white"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
             </svg>
           </span>
           <span className="text-[12px] text-ivory">{label}</span>
@@ -1597,17 +2122,70 @@ function GastronomyMapIcon() {
   return (
     <svg width="22" height="20" viewBox="-11 -10 22 20" fill="none" aria-hidden="true">
       {/* Fork tines */}
-      <line x1="-4.5" y1="-8" x2="-4.5" y2="-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="-2.5" y1="-8" x2="-2.5" y2="-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="-0.5" y1="-8" x2="-0.5" y2="-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <line
+        x1="-4.5"
+        y1="-8"
+        x2="-4.5"
+        y2="-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="-2.5"
+        y1="-8"
+        x2="-2.5"
+        y2="-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="-0.5"
+        y1="-8"
+        x2="-0.5"
+        y2="-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       {/* Fork arch */}
-      <path d="M-4.5,-3 Q-2.5,-1 -0.5,-3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+      <path
+        d="M-4.5,-3 Q-2.5,-1 -0.5,-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+      />
       {/* Fork handle */}
-      <line x1="-2.5" y1="-1.5" x2="-2.5" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <line
+        x1="-2.5"
+        y1="-1.5"
+        x2="-2.5"
+        y2="8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       {/* Knife blade */}
-      <path d="M2.5,-8 L4,-4 L2.5,-2.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M2.5,-8 L4,-4 L2.5,-2.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       {/* Knife handle */}
-      <line x1="2.5" y1="-2.5" x2="2.5" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <line
+        x1="2.5"
+        y1="-2.5"
+        x2="2.5"
+        y2="8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -1629,7 +2207,11 @@ function InfrastructureMapIcon() {
   return (
     <svg width="22" height="20" viewBox="-11 -10 22 20" fill="none" aria-hidden="true">
       {/* Map pin outline */}
-      <path d="M0,-9 C-5,-9 -7,-5 -7,-2 C-7,3 0,9 0,9 C0,9 7,3 7,-2 C7,-5 5,-9 0,-9 Z" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M0,-9 C-5,-9 -7,-5 -7,-2 C-7,3 0,9 0,9 C0,9 7,3 7,-2 C7,-5 5,-9 0,-9 Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
       {/* Inner circle */}
       <circle cx="0" cy="-2" r="2.5" stroke="currentColor" strokeWidth="1.5" />
     </svg>
@@ -1649,7 +2231,6 @@ function SportFunMapIcon() {
     </svg>
   );
 }
-
 
 function applyLevelBlend(
   levels: PanoramaLevel[],
@@ -1729,11 +2310,14 @@ function applyLevelBlend(
   }
 }
 
-
-function computeMinScale(screenWidth: number, screenHeight: number, worldWidth: number, worldHeight: number) {
+function computeMinScale(
+  screenWidth: number,
+  screenHeight: number,
+  worldWidth: number,
+  worldHeight: number,
+) {
   return Math.min(screenWidth / worldWidth, screenHeight / worldHeight) * 0.92;
 }
-
 
 function clamp(value: number, minimum: number, maximum: number) {
   return Math.min(Math.max(value, minimum), maximum);

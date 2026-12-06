@@ -9,7 +9,9 @@ import { dirname, join } from "path";
 const resortId = process.argv[2];
 if (!resortId) {
   console.error("Usage: node scripts/enrich-gastronomy-images.mjs <resort-id>");
-  console.error("Available resorts: zillertal-arena, mayrhofner-bergbahnen, hochzillertal-hochfugen-spieljoch");
+  console.error(
+    "Available resorts: zillertal-arena, mayrhofner-bergbahnen, hochzillertal-hochfugen-spieljoch",
+  );
   process.exit(1);
 }
 
@@ -44,7 +46,8 @@ function extractGalleryImages(html) {
   if (galleryStart === -1) return imgs;
   // Find closing </section> or </div> after gallery
   const galleryEnd = html.indexOf("</section>", galleryStart);
-  const galleryHtml = galleryEnd !== -1 ? html.slice(galleryStart, galleryEnd) : html.slice(galleryStart);
+  const galleryHtml =
+    galleryEnd !== -1 ? html.slice(galleryStart, galleryEnd) : html.slice(galleryStart);
 
   // Extract all img src attributes
   const imgRe = /<img[^>]+src="([^"]+)"/g;
@@ -90,7 +93,7 @@ async function main() {
   const pois = [
     ...(data.pois?.["202"] ?? []),
     ...(data.pois?.["3001"] ?? []),
-    ...(data.pois?.["3002"] ?? [])
+    ...(data.pois?.["3002"] ?? []),
   ];
 
   if (pois.length === 0) {
@@ -117,11 +120,14 @@ async function main() {
       process.stdout.write(` no gallery\n`);
     }
     // Small delay to be polite to the server
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 150));
   }
 
   writeFileSync(DATA_PATH, JSON.stringify(data, null, 2));
   console.log(`\nDone. Enriched ${enriched}/${pois.length} POIs. data.json updated.`);
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
