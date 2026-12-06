@@ -2,8 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { parseRestaurants } from "./fetch-osm-restaurants.mjs";
 
-describe("parseRestaurants", () => {
-  it("parses a node restaurant", () => {
+await describe("parseRestaurants", async () => {
+  await it("parses a node restaurant", () => {
     const elements = [
       {
         type: "node",
@@ -21,7 +21,7 @@ describe("parseRestaurants", () => {
     assert.deepStrictEqual(result[0].geo, { lat: 47.136, lng: 11.87 });
   });
 
-  it("parses a way restaurant using centroid", () => {
+  await it("parses a way restaurant using centroid", () => {
     const elements = [
       {
         type: "way",
@@ -41,7 +41,7 @@ describe("parseRestaurants", () => {
     assert.ok(Math.abs(result[0].geo.lat - 47.17525) < 0.001);
   });
 
-  it("skips elements without names", () => {
+  await it("skips elements without names", () => {
     const elements = [
       {
         type: "node",
@@ -55,7 +55,7 @@ describe("parseRestaurants", () => {
     assert.equal(result.length, 0);
   });
 
-  it("skips aerialway ways", () => {
+  await it("skips aerialway ways", () => {
     const elements = [
       {
         type: "way",
@@ -71,7 +71,7 @@ describe("parseRestaurants", () => {
     assert.equal(result.length, 0);
   });
 
-  it("handles tourism tags (alpine_hut, wilderness_hut)", () => {
+  await it("handles tourism tags (alpine_hut, wilderness_hut)", () => {
     const elements = [
       {
         type: "node",

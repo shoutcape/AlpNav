@@ -246,7 +246,10 @@ function buildLiftMetaMap(data: Record<string, unknown>): Map<string, LiftMeta> 
       typeof lift.searchdesc === "string" ? translateLiftDescription(lift.searchdesc) : undefined;
     const rawFrom = info["opening-hours-from"];
     const rawTo = info["opening-hours-to"];
-    const openingHours = rawFrom && rawTo ? `${rawFrom} – ${rawTo}` : undefined;
+    const openingHours =
+      typeof rawFrom === "string" && rawFrom && typeof rawTo === "string" && rawTo
+        ? `${rawFrom} – ${rawTo}`
+        : undefined;
     map.set(id, {
       name,
       liftType,
@@ -427,7 +430,7 @@ function parseWebcams(data: Record<string, unknown>, scale: number): Webcam[] {
       const streamUrl = typeof popup.desc === "string" ? popup.desc : "";
 
       return {
-        id: item.id as string,
+        id: item.id,
         name: popup.title as string,
         provider,
         position: { x: item.position!.x * scale, y: item.position!.y * scale },
@@ -738,7 +741,7 @@ function parseLabels(doc: Document, scale: number): MapLabel[] {
 
     if (!pointsAttr) continue;
 
-    let hexFill: string | null = null;
+    let hexFill: string | null;
     if (fillAttr && fillAttr.startsWith("#")) {
       hexFill = fillAttr;
     } else if (fillAttr && fillAttr.includes("fill:")) {

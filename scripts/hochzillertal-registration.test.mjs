@@ -4,7 +4,7 @@ import { access, readFile } from "node:fs/promises";
 
 const RESORT_ID = "hochzillertal-hochfugen-spieljoch";
 
-test("registers Hochzillertal in sync scripts and resort catalog", async () => {
+await test("registers Hochzillertal in sync scripts and resort catalog", async () => {
   const [packageJson, artworkScript, overlayScript, catalog] = await Promise.all([
     readFile(new URL("../package.json", import.meta.url), "utf8"),
     readFile(new URL("./download-artwork.mjs", import.meta.url), "utf8"),
@@ -42,7 +42,7 @@ test("registers Hochzillertal in sync scripts and resort catalog", async () => {
   );
 });
 
-test("registers Hochzillertal in enrichment scripts", async () => {
+await test("registers Hochzillertal in enrichment scripts", async () => {
   const [liftEnrichment, gastronomyImages, gastronomyWebsites] = await Promise.all([
     readFile(new URL("./enrich-lift-info.mjs", import.meta.url), "utf8"),
     readFile(new URL("./enrich-gastronomy-images.mjs", import.meta.url), "utf8"),
@@ -71,7 +71,7 @@ test("registers Hochzillertal in enrichment scripts", async () => {
   );
 });
 
-test("provides a local text overlay fallback for Hochzillertal", async () => {
+await test("provides a local text overlay fallback for Hochzillertal", async () => {
   const textSvgPath = new URL(
     "../public/resorts/hochzillertal-hochfugen-spieljoch/overlays/text.svg",
     import.meta.url,
@@ -86,7 +86,7 @@ test("provides a local text overlay fallback for Hochzillertal", async () => {
   );
 });
 
-test("parser guards against suspicious long slope numbers when the title has a piste prefix", async () => {
+await test("parser guards against suspicious long slope numbers when the title has a piste prefix", async () => {
   const parserSource = await readFile(
     new URL("../src/lib/resorts/intermaps/parser.ts", import.meta.url),
     "utf8",
@@ -104,7 +104,7 @@ test("parser guards against suspicious long slope numbers when the title has a p
   );
 });
 
-test("parser includes Hochzillertal webcam category 2809", async () => {
+await test("parser includes Hochzillertal webcam category 2809", async () => {
   const [parserSource, hochzillertalData] = await Promise.all([
     readFile(new URL("../src/lib/resorts/intermaps/parser.ts", import.meta.url), "utf8"),
     readFile(

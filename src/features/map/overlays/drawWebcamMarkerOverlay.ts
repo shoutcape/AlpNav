@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Graphics } from "pixi.js";
 import type { Webcam } from "@/lib/domain/types";
 
 const BADGE_R = 18;
