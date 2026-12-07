@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 
 type Props = {
   imageUrls: string[];
@@ -16,7 +15,7 @@ function Carousel({ imageUrls, alt }: Props) {
   const validUrls = imageUrls.filter((url) => !failedUrls.has(url));
   const n = validUrls.length;
 
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   // For n > 1: strip is [last, img0, img1, ..., imgN-1, first]
   // stripIndex 1..n maps to the real images; 0 and n+1 are clones for looping
@@ -139,7 +138,10 @@ function Carousel({ imageUrls, alt }: Props) {
   }
 
   function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
-    if (event.detail === 0 || !didSwipe.current) setLightboxOpen(true);
+    if (event.detail === 0 || !didSwipe.current) {
+      event.currentTarget.focus();
+      dialogRef.current?.showModal();
+    }
   }
 
   const occurrences = new Map<string, number>();
@@ -280,73 +282,72 @@ function Carousel({ imageUrls, alt }: Props) {
         )}
       </div>
 
-      {lightboxOpen &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
+      <dialog
+        ref={dialogRef}
+        aria-label={`Enlarged ${alt}`}
+        className="fixed inset-0 m-0 h-dvh w-screen max-h-none max-w-none bg-transparent p-0 open:flex items-center justify-center backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+      >
+        <button
+          type="button"
+          aria-label="Close enlarged image"
+          className="absolute inset-0"
+          onClick={() => dialogRef.current?.close()}
+        />
+        <Image
+          unoptimized
+          width={400}
+          height={220}
+          src={validUrls[imgIndex]}
+          alt={alt}
+          className="relative max-h-screen max-w-screen w-auto h-auto rounded-xl"
+        />
+        {n > 1 && (
+          <>
             <button
-              type="button"
-              aria-label="Close enlarged image"
-              className="absolute inset-0"
-              onClick={() => setLightboxOpen(false)}
-            />
-            <Image
-              unoptimized
-              width={400}
-              height={220}
-              src={validUrls[imgIndex]}
-              alt={alt}
-              className="relative max-h-screen max-w-screen w-auto h-auto rounded-xl"
-            />
-            {n > 1 && (
-              <>
-                <button
-                  aria-label="Previous image"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(stripIndexState - 1);
-                  }}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
-                <button
-                  aria-label="Next image"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(stripIndexState + 1);
-                  }}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </>
-            )}
-          </div>,
-          document.body,
+              aria-label="Previous image"
+              className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(stripIndexState - 1);
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button
+              aria-label="Next image"
+              className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(stripIndexState + 1);
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </>
         )}
+      </dialog>
     </>
   );
 }
