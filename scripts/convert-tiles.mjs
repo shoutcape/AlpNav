@@ -9,10 +9,13 @@ if (!targetDir) {
 }
 
 async function findJpegs(dir) {
-  const entries = await readdir(dir, { withFileTypes: true, recursive: true });
-  return entries
-    .filter((e) => e.isFile() && (e.name.endsWith(".jpg") || e.name.endsWith(".jpeg")))
-    .map((e) => join(e.parentPath ?? e.path, e.name));
+  const files = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await findJpegs(path)));
+    else if (entry.isFile() && /\.jpe?g$/.test(entry.name)) files.push(path);
+  }
+  return files;
 }
 
 const files = await findJpegs(targetDir);

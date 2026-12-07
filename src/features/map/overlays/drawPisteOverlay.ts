@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Graphics } from "pixi.js";
 import type { Piste, PisteDifficulty, Point } from "@/lib/domain/types";
 
 const DIFFICULTY_COLORS: Record<PisteDifficulty, number> = {

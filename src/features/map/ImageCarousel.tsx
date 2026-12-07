@@ -1,33 +1,32 @@
+import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 
 type Props = {
   imageUrls: string[];
   alt: string;
 };
 
-export function ImageCarousel({ imageUrls, alt }: Props) {
+export function ImageCarousel(props: Props) {
+  return <Carousel key={JSON.stringify(props.imageUrls)} {...props} />;
+}
+
+function Carousel({ imageUrls, alt }: Props) {
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
   const validUrls = imageUrls.filter((url) => !failedUrls.has(url));
   const n = validUrls.length;
 
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   // For n > 1: strip is [last, img0, img1, ..., imgN-1, first]
   // stripIndex 1..n maps to the real images; 0 and n+1 are clones for looping
-  const [stripIndexState, setStripIndexState] = useState(n > 1 ? 1 : 0);
-  const stripIndexRef = useRef(stripIndexState);
-
-  function setStripIndex(val: number) {
-    stripIndexRef.current = val;
-    setStripIndexState(val);
-  }
+  const [requestedIndex, setStripIndex] = useState(n > 1 ? 1 : 0);
+  const stripIndexState = n > 1 ? (requestedIndex > n + 1 ? n : requestedIndex) : 0;
 
   const [dragOffset, setDragOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [skipTransition, setSkipTransition] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const firstImgRef = useRef<HTMLImageElement>(null);
+  const [loadedUrls, setLoadedUrls] = useState<Set<string>>(new Set());
+  const loaded = loadedUrls.has(validUrls[0]);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const didSwipe = useRef(false);
@@ -36,38 +35,12 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
   // Logical index (0-based) for dots and callbacks
   const imgIndex = n > 1 ? (stripIndexState - 1 + n) % n : 0;
 
-  useEffect(() => {
-    setFailedUrls(new Set());
-    const initialN = imageUrls.length;
-    setStripIndex(initialN > 1 ? 1 : 0);
-    setSkipTransition(true);
-    setLoaded(false);
-    setLightboxOpen(false);
-  }, [imageUrls]);
-
-  // Adjust carousel if an image fails and the bounds shrink
-  useEffect(() => {
-    if (n === 0) return;
-    if (n === 1 && stripIndexState !== 0) {
-      setSkipTransition(true);
-      setStripIndex(0);
-    } else if (n > 1 && stripIndexState > n + 1) {
-      setSkipTransition(true);
-      setStripIndex(n);
-    }
-  }, [n, stripIndexState]);
-
   // Re-enable transition after the instant-jump render has painted
   useEffect(() => {
     if (!skipTransition) return;
     const id = requestAnimationFrame(() => setSkipTransition(false));
     return () => cancelAnimationFrame(id);
   }, [skipTransition]);
-
-  // Must run after the reset effect above — React guarantees [imageUrls] effects fire in declaration order
-  useEffect(() => {
-    if (firstImgRef.current?.complete) setLoaded(true);
-  }, [validUrls]);
 
   function navigate(next: number) {
     if (next < 0) {
@@ -118,10 +91,10 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
     setDragOffset(0);
 
     if (n > 1) {
-      if (stripIndexRef.current === 0) {
+      if (stripIndexState === 0) {
         setSkipTransition(true);
         setStripIndex(n);
-      } else if (stripIndexRef.current === n + 1) {
+      } else if (stripIndexState === n + 1) {
         setSkipTransition(true);
         setStripIndex(1);
       }
@@ -154,7 +127,7 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
     if (axisLocked.current === "h" && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
       didSwipe.current = true;
       e.stopPropagation();
-      navigate(dx < 0 ? stripIndexRef.current + 1 : stripIndexRef.current - 1);
+      navigate(dx < 0 ? stripIndexState + 1 : stripIndexState - 1);
     }
     setDragOffset(0);
   }
@@ -164,11 +137,23 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
     setDragOffset(0);
   }
 
-  function handleClick() {
-    if (!didSwipe.current) setLightboxOpen(true);
+  function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
+    if (event.detail === 0 || !didSwipe.current) {
+      event.currentTarget.focus();
+      dialogRef.current?.showModal();
+    }
   }
 
-  const strip = n > 1 ? [validUrls[n - 1], ...validUrls, validUrls[0]] : validUrls;
+  const occurrences = new Map<string, number>();
+  const images = validUrls.map((url) => {
+    const occurrence = occurrences.get(url) ?? 0;
+    occurrences.set(url, occurrence + 1);
+    return { url, key: JSON.stringify([url, occurrence]) };
+  });
+  const strip =
+    n > 1
+      ? [{ ...images[n - 1], key: "last-clone" }, ...images, { ...images[0], key: "first-clone" }]
+      : images;
 
   const firstRealIndex = n > 1 ? 1 : 0;
 
@@ -179,14 +164,7 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
   return (
     <>
       <div className="w-full max-w-[400px]">
-        <div
-          className="relative w-full h-[220px] overflow-hidden rounded-xl cursor-pointer touch-pan-y"
-          onClick={handleClick}
-          onPointerDown={n > 1 ? handlePointerDown : undefined}
-          onPointerMove={n > 1 ? handlePointerMove : undefined}
-          onPointerUp={n > 1 ? handlePointerUp : undefined}
-          onPointerCancel={n > 1 ? handlePointerCancel : undefined}
-        >
+        <div className="relative w-full h-[220px] overflow-hidden rounded-xl cursor-pointer touch-pan-y">
           <div
             className="flex h-full"
             style={{
@@ -197,11 +175,16 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
             }}
             onTransitionEnd={handleTransitionEnd}
           >
-            {strip.map((url, i) => (
-              <img
-                key={`${i}-${url}`}
-                ref={i === firstRealIndex ? firstImgRef : undefined}
-                onLoad={i === firstRealIndex ? () => setLoaded(true) : undefined}
+            {strip.map(({ url, key }, i) => (
+              <Image
+                unoptimized
+                loading="eager"
+                width={400}
+                height={220}
+                key={key}
+                onLoad={() =>
+                  setLoadedUrls((prev) => (prev.has(url) ? prev : new Set(prev).add(url)))
+                }
                 onError={() => {
                   setSkipTransition(true);
                   setFailedUrls((prev) => {
@@ -228,13 +211,24 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
             )}
           </div>
 
+          <button
+            type="button"
+            className="absolute inset-0 w-full cursor-pointer"
+            aria-label={`Enlarge ${alt}`}
+            onClick={handleClick}
+            onPointerDown={n > 1 ? handlePointerDown : undefined}
+            onPointerMove={n > 1 ? handlePointerMove : undefined}
+            onPointerUp={n > 1 ? handlePointerUp : undefined}
+            onPointerCancel={n > 1 ? handlePointerCancel : undefined}
+          />
           {n > 1 && (
             <>
               <button
+                aria-label="Previous image"
                 className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(stripIndexRef.current - 1);
+                  navigate(stripIndexState - 1);
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
               >
@@ -252,10 +246,11 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
                 </svg>
               </button>
               <button
+                aria-label="Next image"
                 className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(stripIndexRef.current + 1);
+                  navigate(stripIndexState + 1);
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
               >
@@ -277,9 +272,9 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
         </div>
         {n > 1 && (
           <div className="flex justify-center gap-1 mt-1">
-            {validUrls.map((_, i) => (
+            {images.map(({ key }, i) => (
               <span
-                key={i}
+                key={key}
                 className={`w-1.5 h-1.5 rounded-full ${i === imgIndex ? "bg-white" : "bg-white/30"}`}
               />
             ))}
@@ -287,66 +282,72 @@ export function ImageCarousel({ imageUrls, alt }: Props) {
         )}
       </div>
 
-      {lightboxOpen &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm"
-            onClick={() => setLightboxOpen(false)}
-          >
-            <img
-              src={validUrls[imgIndex]}
-              alt={alt}
-              className="max-h-screen max-w-screen w-auto h-auto rounded-xl"
-              onClick={(e) => e.stopPropagation()}
-            />
-            {n > 1 && (
-              <>
-                <button
-                  className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(stripIndexRef.current - 1);
-                  }}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
-                <button
-                  className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(stripIndexRef.current + 1);
-                  }}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </>
-            )}
-          </div>,
-          document.body,
+      <dialog
+        ref={dialogRef}
+        aria-label={`Enlarged ${alt}`}
+        className="fixed inset-0 m-0 h-dvh w-screen max-h-none max-w-none bg-transparent p-0 open:flex items-center justify-center backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+      >
+        <button
+          type="button"
+          aria-label="Close enlarged image"
+          className="absolute inset-0"
+          onClick={() => dialogRef.current?.close()}
+        />
+        <Image
+          unoptimized
+          width={400}
+          height={220}
+          src={validUrls[imgIndex]}
+          alt={alt}
+          className="relative max-h-screen max-w-screen w-auto h-auto rounded-xl"
+        />
+        {n > 1 && (
+          <>
+            <button
+              aria-label="Previous image"
+              className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(stripIndexState - 1);
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button
+              aria-label="Next image"
+              className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(stripIndexState + 1);
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </>
         )}
+      </dialog>
     </>
   );
 }

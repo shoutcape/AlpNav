@@ -62,7 +62,10 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   const liftHighlightRef = useRef<Graphics | null>(null);
   const badgeHighlightRef = useRef<Graphics | null>(null);
 
-  const [selectedAreaId, setSelectedAreaId] = useState(() => resolveActiveResort(initialAreaId).id);
+  const [selectedAreaId, setSelectedAreaId] = useState(() => {
+    const saved = localStorage.getItem("alpnav_active_area");
+    return saved && canActivateResort(saved) ? saved : resolveActiveResort(initialAreaId).id;
+  });
   const activeArea = useMemo(() => resolveActiveResort(selectedAreaId), [selectedAreaId]);
   const manifest = activeArea.manifest;
 
@@ -168,46 +171,6 @@ export function MapShell({ initialAreaId }: MapShellProps) {
       ]),
     );
   }, [manifest, maxLevel]);
-
-  useEffect(() => {
-    const savedAreaId = localStorage.getItem("alpnav_active_area");
-    let targetAreaId = resolveActiveResort(initialAreaId).id;
-
-    if (savedAreaId && canActivateResort(savedAreaId)) {
-      targetAreaId = savedAreaId;
-    }
-
-    setSelectedAreaId((currentAreaId) => {
-      return currentAreaId === targetAreaId ? currentAreaId : targetAreaId;
-    });
-  }, [initialAreaId]);
-
-  useEffect(() => {
-    setSelectedItem(null);
-    setGpsMatch(null);
-    setGpsPos(null);
-    setDebugStats(null);
-    setLegendOpen(false);
-    setFilterPanelOpen(false);
-    setLoadedLevelCount(0);
-    setLiftVisible(true);
-    liftVisibleRef.current = true;
-    setPisteVisible(true);
-    pisteVisibleRef.current = true;
-    setPisteFilter(DEFAULT_PISTE_FILTER);
-    pisteFilterRef.current = DEFAULT_PISTE_FILTER;
-    setGastronomyVisible(true);
-    gastronomyVisibleRef.current = true;
-    setWebcamVisible(true);
-    webcamVisibleRef.current = true;
-    setInfrastructureVisible(true);
-    infrastructureVisibleRef.current = true;
-    setSportFunVisible(true);
-    sportFunVisibleRef.current = true;
-    hasInteractedRef.current = false;
-    overlayDataRef.current = null;
-    setLoadError(null);
-  }, [activeArea.id]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -640,17 +603,12 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     if (debugMode) localStorage.setItem("alpnav_debug_mode", debugMode);
     else localStorage.removeItem("alpnav_debug_mode");
     if (debugLayerRef.current) debugLayerRef.current.visible = !!debugMode;
-    if (!debugMode) setDebugStats(null);
     redrawDebugRef.current?.();
   }, [debugMode]);
 
   // Load anchor points for debug testing
   useEffect(() => {
-    if (!debugMode) {
-      setDebugAnchors([]);
-      setDebugSelectedAnchor("");
-      return;
-    }
+    if (!debugMode) return;
 
     let cancelled = false;
 
@@ -723,10 +681,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   // GPS watch position
   useEffect(() => {
     if (!gpsActive) return;
-    if (!navigator.geolocation) {
-      setGpsStatus("unavailable");
-      return;
-    }
+    if (!navigator.geolocation) return;
 
     const watch = startGpsWatch(navigator.geolocation, {
       anchors: () => gpsAnchorsRef.current,
@@ -846,11 +801,18 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     applyPoiLayerVisibility(webcamOverlayRef.current, next);
   };
 
-  const toggleDebug = () =>
-    setDebugMode((currentMode) => (currentMode === false ? "normal" : false));
+  const toggleDebug = () => {
+    if (debugMode) {
+      setDebugStats(null);
+      setDebugAnchors([]);
+      setDebugSelectedAnchor("");
+    }
+    setDebugMode(debugMode ? false : "normal");
+  };
 
   const requestCurrentGpsPosition = () => {
     if (!gpsActive) {
+      if (!navigator.geolocation) setGpsStatus("unavailable");
       setGpsActive(true);
       return;
     }
@@ -920,6 +882,30 @@ export function MapShell({ initialAreaId }: MapShellProps) {
     }
 
     if (canActivateResort(areaId)) {
+      setSelectedItem(null);
+      setGpsMatch(null);
+      setGpsPos(null);
+      setDebugStats(null);
+      setLegendOpen(false);
+      setFilterPanelOpen(false);
+      setLoadedLevelCount(0);
+      setLiftVisible(true);
+      liftVisibleRef.current = true;
+      setPisteVisible(true);
+      pisteVisibleRef.current = true;
+      setPisteFilter(DEFAULT_PISTE_FILTER);
+      pisteFilterRef.current = DEFAULT_PISTE_FILTER;
+      setGastronomyVisible(true);
+      gastronomyVisibleRef.current = true;
+      setWebcamVisible(true);
+      webcamVisibleRef.current = true;
+      setInfrastructureVisible(true);
+      infrastructureVisibleRef.current = true;
+      setSportFunVisible(true);
+      sportFunVisibleRef.current = true;
+      hasInteractedRef.current = false;
+      overlayDataRef.current = null;
+      setLoadError(null);
       setSelectedAreaId(areaId);
       localStorage.setItem("alpnav_active_area", areaId);
     }

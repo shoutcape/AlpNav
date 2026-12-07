@@ -162,6 +162,7 @@ export function Drawer({ open, onClose, areas, activeAreaId, currentArea, onSele
         <div className="mt-2 px-3">
           <a
             href={currentArea.conditionsUrl}
+            aria-label={`Snow conditions for ${currentArea.name} on bergfex.com`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between gap-3 rounded-[12px] px-3 py-3 transition-colors hover:bg-white/[0.05] active:bg-white/[0.08]"

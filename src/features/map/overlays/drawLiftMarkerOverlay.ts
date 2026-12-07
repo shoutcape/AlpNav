@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Graphics } from "pixi.js";
 import type { Lift, LiftType } from "@/lib/domain/types";
 
 const BADGE_R = 24;
@@ -65,7 +66,7 @@ function drawSymbol(
     case "drag":
       drawDragLift(g, cx, cy, s);
       break;
-    default:
+    case "other":
       g.circle(cx, cy, 4 * s).fill({ color: WHITE });
   }
 }

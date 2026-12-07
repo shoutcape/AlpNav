@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import type {
   Piste,
@@ -266,12 +267,11 @@ export function InfoSheet({ selectedItem, onDismiss }: Props) {
     prevHeightRef.current = newHeight;
   }, [displayedItem]);
 
-  // Reset UI state on item change
-  useEffect(() => {
-    if (selectedItem) {
-      setLiveMode(false);
-    }
-  }, [selectedItem]);
+  const [previousSelection, setPreviousSelection] = useState(selectedItem);
+  if (selectedItem !== previousSelection) {
+    setPreviousSelection(selectedItem);
+    if (selectedItem) setLiveMode(false);
+  }
 
   return (
     <>
@@ -452,7 +452,9 @@ export function InfoSheet({ selectedItem, onDismiss }: Props) {
                     ) : (
                       <>
                         {displayedItem.thumbnailUrl && (
-                          <img
+                          <Image
+                            fill
+                            unoptimized
                             src={displayedItem.thumbnailUrl}
                             alt={displayedItem.name}
                             className="w-full h-full object-cover"

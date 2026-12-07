@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Graphics } from "pixi.js";
 import type { InfrastructureCategory, InfrastructurePoi } from "@/lib/domain/types";
 
 const BADGE_SIZE = 32;

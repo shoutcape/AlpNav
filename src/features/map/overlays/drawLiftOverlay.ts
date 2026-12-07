@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Graphics } from "pixi.js";
 import type { Lift } from "@/lib/domain/types";
 
 const TERMINAL_RADIUS = 9; // 2.25 SVG units × 4 world scale

@@ -34,7 +34,7 @@ export function RefreshButton({ onRefresh }: Props) {
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onClick={() => void handleClick()}
       disabled={state === "loading"}
       className={`pointer-events-auto flex h-10 items-center justify-center rounded-[13px] border border-white/[0.09] shadow-[0_2px_12px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] active:scale-95 disabled:opacity-60 ${
         state === "done"

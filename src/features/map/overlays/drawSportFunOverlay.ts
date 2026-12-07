@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Container } from "pixi.js";
+import { Graphics } from "pixi.js";
 import type { SportFunCategory, SportFunPoi } from "@/lib/domain/types";
 
 export const SPORT_FUN_BADGE_R = 20;

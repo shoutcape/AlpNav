@@ -88,20 +88,24 @@ async function queryOverpassLifts(
     if (res.ok) break;
   }
   if (!res || !res.ok) throw new Error(`Overpass failed after 3 attempts: ${res?.status}`);
-  const data = await res.json();
-
-  const result = (data.elements as any[])
-    .filter((el: any) => el.tags?.name && el.geometry?.length >= 2)
-    .map((el: any) => ({
-      osmId: el.id,
-      name: el.tags.name,
-      aerialway: el.tags.aerialway,
-      startNode: { lat: el.geometry[0].lat, lon: el.geometry[0].lon },
-      endNode: {
-        lat: el.geometry[el.geometry.length - 1].lat,
-        lon: el.geometry[el.geometry.length - 1].lon,
-      },
-    }));
+  const data: {
+    elements: {
+      id: number;
+      tags?: { name?: string; aerialway: string };
+      geometry?: OsmLift["startNode"][];
+    }[];
+  } = await res.json();
+  const result: OsmLift[] = [];
+  for (const { id, tags, geometry } of data.elements) {
+    if (!tags?.name || !geometry || geometry.length < 2) continue;
+    result.push({
+      osmId: id,
+      name: tags.name,
+      aerialway: tags.aerialway,
+      startNode: geometry[0],
+      endNode: geometry[geometry.length - 1],
+    });
+  }
 
   // Cache results
   if (resortId) {
@@ -126,9 +130,17 @@ function loadIntermapsLiftMeta(
   resortId: string,
 ): { id: string; name: string; altitudeValley?: number; altitudeMountain?: number }[] {
   const dataPath = join(process.cwd(), "public/resorts", resortId, "overlays/data.json");
-  const data = JSON.parse(readFileSync(dataPath, "utf-8"));
+  const data: {
+    lifts?: {
+      id: string;
+      popup?: {
+        title?: string;
+        "additional-info"?: { "altitude-valley"?: number; "altitude-mountain"?: number };
+      };
+    }[];
+  } = JSON.parse(readFileSync(dataPath, "utf-8"));
   // data.json is { lifts: [...], slopes: [...], ... } — NOT a flat array
-  return (data.lifts ?? []).map((item: any) => ({
+  return (data.lifts ?? []).map((item) => ({
     id: item.id,
     name: item.popup?.title || item.id,
     altitudeValley: item.popup?.["additional-info"]?.["altitude-valley"],
