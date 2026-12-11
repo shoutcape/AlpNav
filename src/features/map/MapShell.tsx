@@ -912,7 +912,7 @@ export function MapShell({ initialAreaId }: MapShellProps) {
   };
 
   return (
-    <main className="relative h-screen w-full overflow-hidden bg-night text-ivory select-none">
+    <main className="relative h-dvh w-full overflow-hidden bg-night text-ivory select-none">
       {/* Map canvas */}
       <div
         ref={hostRef}
